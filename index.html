@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PlasterQuote UK | Plastering Calculator</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f1f5f9;
+  color: #172554;
+}
+
+header {
+  background: #0f172a;
+  color: white;
+  padding: 22px;
+  font-size: 25px;
+  font-weight: bold;
+}
+
+header span {
+  color: #60a5fa;
+}
+
+.hero {
+  background: #172554;
+  color: white;
+  text-align: center;
+  padding: 45px 20px;
+}
+
+.hero h1 {
+  font-size: 34px;
+  margin: 0 0 15px;
+}
+
+.hero p {
+  color: #dbeafe;
+  line-height: 1.6;
+}
+
+.container {
+  max-width: 650px;
+  margin: 25px auto;
+  padding: 15px;
+}
+
+.card {
+  background: white;
+  padding: 25px;
+  border-radius: 16px;
+  box-shadow: 0 5px 20px #00000012;
+}
+
+label {
+  display: block;
+  margin-top: 18px;
+  margin-bottom: 7px;
+  font-weight: bold;
+}
+
+input, select {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 16px;
+  background: white;
+}
+
+button {
+  width: 100%;
+  background: #2563eb;
+  color: white;
+  padding: 17px;
+  border: none;
+  border-radius: 9px;
+  font-size: 18px;
+  font-weight: bold;
+  margin-top: 25px;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #1d4ed8;
+}
+
+#result {
+  display: none;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  padding: 22px;
+  margin-top: 25px;
+  border-radius: 12px;
+  text-align: center;
+}
+
+.price {
+  font-size: 34px;
+  font-weight: bold;
+  color: #15803d;
+}
+
+.note {
+  font-size: 13px;
+  color: #64748b;
+  line-height: 1.6;
+}
+
+footer {
+  text-align: center;
+  padding: 25px;
+  color: #64748b;
+  font-size: 14px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  Plaster<span>Quote</span> UK
+</header>
+
+<section class="hero">
+  <h1>How much will your plastering cost?</h1>
+  <p>Calculate your estimated plastering price in seconds.</p>
+  <p>Free calculator. No registration required.</p>
+</section>
+
+<main class="container">
+
+<div class="card">
+
+<h2>Calculate your plastering cost</h2>
+
+<form id="calculator">
+
+<label for="postcode">Your postcode</label>
+<input id="postcode" type="text"
+placeholder="e.g. SW19 1AA" maxlength="10">
+
+<label for="service">Type of plastering</label>
+<select id="service">
+  <option value="15">Skimming</option>
+  <option value="25">Bonding and skimming</option>
+  <option value="35">Plasterboarding and skimming</option>
+</select>
+
+<label for="surface">What needs plastering?</label>
+<select id="surface">
+  <option value="both">Walls and ceiling</option>
+  <option value="walls">Walls only</option>
+  <option value="ceiling">Ceiling only</option>
+</select>
+
+<label for="length">Room length (metres)</label>
+<input id="length" type="number"
+min="0.1" max="100" step="0.1"
+placeholder="4" required>
+
+<label for="width">Room width (metres)</label>
+<input id="width" type="number"
+min="0.1" max="100" step="0.1"
+placeholder="3" required>
+
+<label for="height">Room height (metres)</label>
+<input id="height" type="number"
+min="0.1" max="20" step="0.1"
+value="2.4" required>
+
+<button type="submit">
+Calculate My Price
+</button>
+
+</form>
+
+<div id="result" aria-live="polite">
+
+<h3>Your estimated plastering cost</h3>
+
+<div class="price" id="price"></div>
+
+<p id="area"></p>
+
+<p class="note">
+Indicative estimate including labour and materials.
+Actual prices depend on preparation, access,
+location, VAT and site conditions.
+</p>
+
+</div>
+
+<p class="note">
+Prototype calculator using provisional rates.
+This is not a guaranteed quotation.
+Postcode pricing is not yet enabled.
+</p>
+
+</div>
+
+</main>
+
+<footer>
+© 2026 PlasterQuote UK
+<br><br>
+Independent plastering cost calculator
+</footer>
+
+<script>
+document.getElementById("calculator")
+.addEventListener("submit", function(event) {
+
+event.preventDefault();
+
+const l = Number(document.getElementById("length").value);
+const w = Number(document.getElementById("width").value);
+const h = Number(document.getElementById("height").value);
+
+const rate = Number(document.getElementById("service").value);
+const surface = document.getElementById("surface").value;
+
+const walls = 2 * (l + w) * h;
+const ceiling = l * w;
+
+let area = 0;
+
+if (surface === "walls") {
+  area = walls;
+} else if (surface === "ceiling") {
+  area = ceiling;
+} else {
+  area = walls + ceiling;
+}
+
+const base = Math.max(250, area * rate);
+
+const low = Math.round(base * 0.9 / 10) * 10;
+const high = Math.round(base * 1.1 / 10) * 10;
+
+document.getElementById("price").textContent =
+"£" + low.toLocaleString("en-GB") +
+" – £" + high.toLocaleString("en-GB");
+
+document.getElementById("area").textContent =
+"Total plastering area: " + area.toFixed(1) + " m²";
+
+document.getElementById("result").style.display = "block";
+
+document.getElementById("result")
+.scrollIntoView({behavior: "smooth", block: "nearest"});
+
+});
+</script>
+
+</body>
+</html>
