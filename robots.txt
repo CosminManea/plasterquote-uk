@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://plasterquote.co.uk/sitemap.xml
