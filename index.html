@@ -284,12 +284,11 @@ Regional pricing is approximate and postcode districts may cross regional bounda
   <p class="note">Send your project measurements and estimate to request a quote from a plasterer.</p>
   <button type="button" class="primary" id="request-toggle" aria-expanded="false" aria-controls="request-form">Request a Free Quotation</button>
 
-  <form id="request-form" class="request-form" action="https://formsubmit.co/plasterquoteuk@gmail.com" method="POST" hidden>
-    <input type="hidden" name="_subject" value="New PlasterQuote UK quotation request">
-    <input type="hidden" name="_template" value="table">
-    <input type="hidden" name="_next" value="https://cosminmanea.github.io/plasterquote-uk/thank-you.html">
-    <input type="hidden" name="_url" value="https://cosminmanea.github.io/plasterquote-uk/index.html">
-    <div hidden><label>Leave this field blank <input type="text" name="_honey" autocomplete="off" tabindex="-1"></label></div>
+  <form id="request-form" class="request-form" action="https://formspree.io/f/xpprnznv" method="POST" hidden>
+    <input type="hidden" name="subject" value="New PlasterQuote UK quotation request">
+
+    <input type="hidden" name="source_page" value="https://cosminmanea.github.io/plasterquote-uk/index.html">
+    <div hidden><label>Leave this field blank <input type="text" name="_gotcha" autocomplete="off" tabindex="-1"></label></div>
     <input type="hidden" name="calculator">
     <input type="hidden" name="estimated_price">
     <input type="hidden" name="project_area">
@@ -331,7 +330,7 @@ Regional pricing is approximate and postcode districts may cross regional bounda
     <label>Additional project details (optional)
       <textarea name="message" rows="4" maxlength="2000" placeholder="Tell us anything else that would help us quote for your project."></textarea>
     </label>
-    <p class="note request-privacy">By submitting, you are asking PlasterQuote UK to contact you about this project. Your contact details and project information will be sent to the PlasterQuote UK enquiries inbox via FormSubmit, which retains submissions for 30 days. Please do not include payment details or other sensitive information. <a href="https://formsubmit.co/privacy.pdf" target="_blank" rel="noopener noreferrer">FormSubmit privacy policy</a>.</p>
+    <p class="note request-privacy">By submitting, you are asking PlasterQuote UK to contact you about this project. Your contact details and project information will be sent to the PlasterQuote UK enquiries inbox via Formspree, which processes and stores quotation requests. Please do not include payment details or other sensitive information. <a href="https://formspree.io/legal/privacy-policy/" target="_blank" rel="noopener noreferrer">Formspree privacy policy</a>.</p>
     <p class="note" id="request-status" role="status"></p>
     <button type="submit" id="send-request" class="primary" disabled>Send Quotation Request</button>
   </form>

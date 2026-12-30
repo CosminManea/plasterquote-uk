@@ -95,7 +95,7 @@
       form.reportValidity();
       return;
     }
-    // Standard HTTPS form submission: FormSubmit handles anti-spam and delivery.
+    // Standard HTTPS form submission: Formspree handles anti-spam and delivery.
     // Never display a success message locally before the provider accepts it.
   });
 
