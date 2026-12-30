@@ -2,317 +2,268 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PlasterQuote UK | Professional Plastering Calculator</title>
-<meta name="description" content="Calculate plastering, skimming and rendering costs with our free UK plastering calculator.">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PlasterQuote UK | Instant Plastering Estimates</title>
+
 <style>
-*{box-sizing:border-box}
-:root{
---navy:#10233e;
---blue:#2563eb;
---light:#eff6ff;
---border:#dce4ee;
---green:#15803d;
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f1f5f9;
+  color: #0f172a;
 }
-body{
-margin:0;
-font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
-background:#f1f5f9;
-color:var(--navy);
+
+header {
+  background: #0f172a;
+  color: white;
+  padding: 22px;
+  font-size: 26px;
+  font-weight: bold;
 }
-header{
-background:var(--navy);
-color:white;
-padding:20px;
+
+header span { color: #60a5fa; }
+
+.hero {
+  background: linear-gradient(135deg,#172554,#2563eb);
+  color: white;
+  text-align: center;
+  padding: 45px 20px;
 }
-.brand{
-max-width:1100px;
-margin:auto;
-display:flex;
-align-items:center;
-gap:12px;
-font-size:24px;
-font-weight:800;
+
+.hero h1 {
+  font-size: clamp(28px,5vw,42px);
+  margin: 0 0 15px;
 }
-.logo{
-background:var(--blue);
-padding:12px;
-border-radius:12px;
-font-size:18px;
+
+.hero p { line-height: 1.6; }
+
+.badge {
+  display: inline-block;
+  background: #ffffff20;
+  padding: 8px 14px;
+  border-radius: 20px;
+  font-size: 13px;
 }
-.brand span{color:#93c5fd}
-.hero{
-background:linear-gradient(135deg,#10233e,#1d4ed8);
-color:white;
-padding:50px 20px;
-text-align:center;
+
+.container {
+  max-width: 850px;
+  margin: 25px auto;
+  padding: 16px;
 }
-.hero h1{
-font-size:clamp(30px,5vw,48px);
-margin:15px 0;
+
+.card {
+  background: white;
+  padding: 24px;
+  border-radius: 16px;
+  margin-bottom: 20px;
+  box-shadow: 0 4px 20px #0000000d;
 }
-.hero p{line-height:1.6;color:#dbeafe}
-.badge{
-display:inline-block;
-border:1px solid #ffffff55;
-padding:8px 14px;
-border-radius:30px;
-font-size:12px;
-letter-spacing:1px;
+
+.room {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 18px;
+  margin: 20px 0;
 }
-.container{
-max-width:1000px;
-margin:25px auto;
-padding:16px;
+
+.room-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
 }
-.card{
-background:white;
-border-radius:18px;
-padding:24px;
-margin-bottom:20px;
-border:1px solid var(--border);
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 12px;
 }
-.room{
-background:#f8fafc;
-border:1px solid var(--border);
-padding:18px;
-border-radius:14px;
-margin:20px 0;
+
+label {
+  display: block;
+  font-weight: bold;
+  margin: 15px 0 7px;
+  font-size: 14px;
 }
-.row{
-display:flex;
-justify-content:space-between;
-align-items:center;
-gap:12px;
-flex-wrap:wrap;
+
+input, select {
+  width: 100%;
+  min-height: 46px;
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 16px;
+  background: white;
 }
-.grid{
-display:grid;
-grid-template-columns:repeat(3,minmax(0,1fr));
-gap:12px;
+
+input[type="checkbox"] {
+  width: 20px;
+  min-height: 20px;
+  accent-color: #2563eb;
 }
-label{
-display:block;
-font-size:14px;
-font-weight:600;
-margin:12px 0 6px;
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 0;
+  font-weight: normal;
 }
-input,select{
-width:100%;
-padding:12px;
-min-height:46px;
-border:1px solid #cbd5e1;
-border-radius:9px;
-background:white;
-font-size:16px;
-color:var(--navy);
+
+button {
+  border: none;
+  border-radius: 9px;
+  padding: 14px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
 }
-button{
-border:0;
-border-radius:9px;
-padding:14px;
-font-size:15px;
-font-weight:700;
-cursor:pointer;
+
+.primary {
+  background: #2563eb;
+  color: white;
+  width: 100%;
+  margin-top: 15px;
 }
-button:focus-visible,input:focus-visible,select:focus-visible{
-outline:3px solid #93c5fd;
-outline-offset:2px;
+
+.secondary {
+  background: #dbeafe;
+  color: #1d4ed8;
+  width: 100%;
 }
-.primary{
-background:var(--blue);
-color:white;
-width:100%;
-margin-top:12px;
+
+.remove {
+  background: #fee2e2;
+  color: #b91c1c;
+  font-size: 13px;
 }
-.secondary{
-background:#dbeafe;
-color:#1d4ed8;
-width:100%;
-margin-top:10px;
+
+#result {
+  display: none;
+  border: 2px solid #bfdbfe;
 }
-.remove{
-background:#fee2e2;
-color:#b91c1c;
-font-size:13px;
+
+.price {
+  font-size: clamp(30px,6vw,42px);
+  font-weight: bold;
+  color: #15803d;
+  margin: 15px 0;
 }
-.diagram{
-display:grid;
-grid-template-columns:1fr 1.5fr 1fr;
-grid-template-rows:48px 100px 48px;
-gap:6px;
-max-width:400px;
-margin:22px auto;
+
+.note {
+  font-size: 13px;
+  color: #64748b;
+  line-height: 1.6;
 }
-.diagram button{
-background:#e2e8f0;
-color:#475569;
-padding:5px;
-font-size:13px;
-border:2px solid transparent;
+
+.line {
+  padding: 14px 0;
+  border-bottom: 1px solid #e2e8f0;
+  line-height: 1.6;
 }
-.diagram button.active{
-background:#dbeafe;
-color:#1d4ed8;
-border-color:#2563eb;
+
+footer {
+  text-align: center;
+  color: #64748b;
+  padding: 30px;
+  font-size: 13px;
 }
-.wall1{grid-column:2;grid-row:1}
-.wall2{grid-column:2;grid-row:3}
-.wall3{grid-column:1;grid-row:2}
-.wall4{grid-column:3;grid-row:2}
-.ceiling{grid-column:2;grid-row:2}
-.surface{
-background:white;
-border:1px solid var(--border);
-border-radius:10px;
-padding:15px;
-margin-top:12px;
+
+#error {
+  color: #b91c1c;
+  font-weight: bold;
 }
-.surface[hidden]{display:none}
-.check{
-display:flex;
-align-items:center;
-gap:9px;
-font-weight:400;
+
+@media(max-width:600px) {
+  .grid { grid-template-columns: 1fr; }
+  .card { padding: 18px; }
 }
-.check input{
-width:19px;
-min-height:19px;
-accent-color:var(--blue);
-}
-.note{
-font-size:13px;
-color:#64748b;
-line-height:1.6;
-}
-.warning{
-background:#fff7ed;
-border:1px solid #fdba74;
-padding:14px;
-border-radius:10px;
-font-size:13px;
-line-height:1.6;
-color:#9a3412;
-}
-.price{
-font-size:clamp(28px,5vw,44px);
-font-weight:800;
-color:var(--green);
-margin:12px 0;
-}
-.summary{
-background:#eff6ff;
-border:1px solid #bfdbfe;
-border-radius:12px;
-padding:20px;
-}
-.line{
-border-bottom:1px solid var(--border);
-padding:12px 0;
-font-size:14px;
-line-height:1.6;
-}
-#error{color:#b91c1c}
-footer{
-text-align:center;
-padding:25px;
-font-size:13px;
-color:#64748b;
-}
-@media(max-width:600px){
-.card{padding:16px}
-.room{padding:12px}
-.grid{grid-template-columns:1fr}
-.diagram{grid-template-columns:1fr 1.3fr 1fr}
-}
-@media print{
-header,.hero,form,footer,#printButton{display:none!important}
-body{background:white}
-.card{border:0}
+
+@media print {
+  header, .hero, form, footer, #printButton {
+    display: none !important;
+  }
+  body { background: white; }
+  .card { box-shadow: none; }
 }
 </style>
 </head>
+
 <body>
 
-<header>
-<div class="brand">
-<div class="logo">PQ</div>
-<div>Plaster<span>Quote</span> UK</div>
-</div>
-</header>
+<header>Plaster<span>Quote</span> UK</header>
 
 <section class="hero">
-<div class="badge">INSTANT PROJECT ESTIMATES</div>
-<h1>Plan your plastering project.</h1>
-<p>Calculate walls, ceilings and rendering costs.</p>
-<p>Labour and materials included.</p>
+  <span class="badge">FREE INSTANT ESTIMATE</span>
+  <h1>Know your plastering costs.</h1>
+  <p>Calculate your project room by room.</p>
+  <p>Labour and materials included.</p>
 </section>
 
 <main class="container">
 
 <form id="calculator" class="card">
 
-<h2>1. Your project</h2>
+<h2>Build your plastering estimate</h2>
 
-<label for="postcode">Project postcode</label>
-<input id="postcode" maxlength="10" placeholder="e.g. TW15 1AA">
+<label for="postcode">Project postcode (optional)</label>
+<input id="postcode" placeholder="e.g. TW15 1AA"
+maxlength="10">
 
-<h2>2. Add your rooms or exterior areas</h2>
-
-<p class="note">
-Enter your measurements and select the surfaces
-that require work.
-</p>
+<label>Service</label>
+<p>Standard skimming</p>
 
 <div id="rooms"></div>
 
-<button type="button" class="secondary" id="addRoom">
+<button type="button" class="secondary" id="addButton">
 + Add Another Room
 </button>
 
-<button type="button" class="secondary" id="addExterior">
-+ Add Exterior Rendering
-</button>
-
 <button type="submit" class="primary">
-Calculate Full Estimate
+Calculate My Estimate
 </button>
 
 <p id="error" role="alert"></p>
 
+<p class="note">
+Standard skimming: £15–£17 per m².
+Ceiling-only projects: £17 per m².
+Minimum project charge: £250.
+</p>
+
 </form>
 
-<section class="card" id="estimate">
+<section id="result" class="card" aria-live="polite">
 
-<h2>3. Your estimated cost</h2>
+<h2>Your plastering estimate</h2>
 
-<div class="summary" aria-live="polite">
-<div class="price" id="price">£0.00</div>
-<p id="area">Enter your measurements to begin.</p>
-<p id="adjustments" class="note"></p>
-</div>
+<div id="location"></div>
 
-<h3>Itemised breakdown</h3>
+<div class="price" id="price"></div>
+
+<p id="totalArea"></p>
+<p id="rateInfo"></p>
+
+<h3>Project breakdown</h3>
 
 <div id="breakdown"></div>
 
-<div id="asbestos" class="warning" hidden>
-Older textured coatings and other building materials
-may contain asbestos, particularly in buildings
-constructed or refurbished before 2000.
-Do not disturb suspected asbestos-containing materials.
-Arrange an appropriate professional assessment before work.
-Asbestos testing and removal are not included.
-</div>
-
 <p class="note">
-This is an indicative estimate, not a guaranteed
-quotation. Site conditions, access, scaffolding,
-waste disposal and applicable VAT may affect the
-final price. Postcode-based pricing is not yet enabled.
+This estimate includes labour and standard
+skimming materials. Additional preparation,
+repairs, access requirements and applicable VAT
+may affect the final quotation.
 </p>
 
-<button type="button" class="primary" id="printButton" disabled>
+<p class="note">
+Prices are indicative and subject to inspection.
+Regional pricing is not yet available.
+</p>
+
+<button type="button" class="primary" id="printButton">
 Print / Save Estimate as PDF
 </button>
 
@@ -321,442 +272,287 @@ Print / Save Estimate as PDF
 </main>
 
 <footer>
-© 2026 PlasterQuote UK · Version 3.0
+© 2026 PlasterQuote UK
 <br><br>
-Independent plastering cost calculator
+Independent UK plastering cost calculator
 </footer>
 
 <script>
 
-const services = {
-skim:{name:"Standard skimming",low:15,high:17},
-artex:{name:"Skimming over Artex",low:17,high:17},
-bonding:{name:"Bonding and skimming",low:30,high:30},
-boarding:{name:"Plasterboarding and skimming",low:30,high:30},
-dotdab:{name:"Dot and dab and skimming",low:30,high:30},
-hardwall:{name:"Hardwall and skimming",low:30,high:30},
-render:{name:"Sand and cement rendering",low:40,high:40}
-};
-
 const rooms = document.getElementById("rooms");
-let count = 0;
+const result = document.getElementById("result");
+let roomNumber = 0;
 
-function money(n){
-return n.toLocaleString("en-GB",{
-style:"currency",
-currency:"GBP"
-});
+function addRoom() {
+
+  roomNumber++;
+
+  const room = document.createElement("section");
+  room.className = "room";
+
+  room.innerHTML = `
+    <div class="room-header">
+      <h3>Room ${roomNumber}</h3>
+      <button type="button" class="remove">
+        Remove
+      </button>
+    </div>
+
+    <label>Room name
+      <input class="name" type="text"
+      value="Room ${roomNumber}" maxlength="60">
+    </label>
+
+    <div class="grid">
+
+      <label>Length (m)
+        <input class="length" type="number"
+        min="0.1" max="100" step="0.01"
+        placeholder="4" required>
+      </label>
+
+      <label>Width (m)
+        <input class="width" type="number"
+        min="0.1" max="100" step="0.01"
+        placeholder="3" required>
+      </label>
+
+      <label>Height (m)
+        <input class="height" type="number"
+        min="0.1" max="20" step="0.01"
+        value="2.4" required>
+      </label>
+
+    </div>
+
+    <label>Surfaces to skim</label>
+
+    <label class="check">
+      <input type="checkbox" class="wall1" checked>
+      Wall 1 — Length side
+    </label>
+
+    <label class="check">
+      <input type="checkbox" class="wall2" checked>
+      Wall 2 — Length side
+    </label>
+
+    <label class="check">
+      <input type="checkbox" class="wall3" checked>
+      Wall 3 — Width side
+    </label>
+
+    <label class="check">
+      <input type="checkbox" class="wall4" checked>
+      Wall 4 — Width side
+    </label>
+
+    <label class="check">
+      <input type="checkbox" class="ceiling" checked>
+      Ceiling
+    </label>
+
+    <label>Doors to deduct
+      <input class="doors" type="number"
+      min="0" max="100" step="1" value="0" required>
+    </label>
+
+    <label>Windows to deduct
+      <input class="windows" type="number"
+      min="0" max="100" step="1" value="0" required>
+    </label>
+
+    <p class="note">
+      Estimated deductions: 1.8 m² per door
+      and 1.5 m² per window.
+      Only count openings on selected walls.
+    </p>
+  `;
+
+  room.querySelector(".remove")
+  .addEventListener("click", function() {
+
+    if (rooms.children.length > 1) {
+      room.remove();
+      result.style.display = "none";
+    } else {
+      alert("Keep at least one room.");
+    }
+
+  });
+
+  rooms.appendChild(room);
+  result.style.display = "none";
 }
 
-function range(low,high){
-return Math.abs(low-high)<0.005
-? money(low)
-: money(low)+" – "+money(high);
+function money(value) {
+  return value.toLocaleString("en-GB", {
+    style: "currency",
+    currency: "GBP",
+    maximumFractionDigits: 2
+  });
 }
 
-function surfaceOptions(type){
-
-const keys = type==="exterior"
-? ["render"]
-: type==="ceiling"
-? ["skim","artex","bonding","boarding"]
-: ["skim","bonding","boarding","dotdab","hardwall"];
-
-return keys.map(key=>
-`<option value="${key}">${services[key].name}</option>`
-).join("");
-
-}
-
-function surfaceHTML(key,title,type){
-
-return `
-<div class="surface" data-key="${key}" data-type="${type}">
-<strong>${title}</strong>
-
-<label>Service
-<select class="service">
-${surfaceOptions(type)}
-</select>
-</label>
-
-${type!=="ceiling" ? `
-<label>Door and window area to deduct (m²)
-<input class="deduction" type="number"
-min="0" step="0.01" value="0" required>
-</label>` : ""}
-
-<label class="check">
-<input class="plaster" type="checkbox">
-Remove existing plaster or render (+£4/m²)
-</label>
-
-${type!=="exterior" ? `
-<label class="check">
-<input class="paper" type="checkbox">
-Remove wallpaper (+£4/m²)
-</label>` : ""}
-
-<p class="note surfaceArea"></p>
-
-</div>`;
-
-}
-
-function addRoom(exterior=false){
-
-count++;
-
-const room = document.createElement("section");
-room.className="room";
-room.dataset.exterior=String(exterior);
-
-room.innerHTML=`
-
-<div class="row">
-<h3>${exterior?"Exterior area":"Room"} ${count}</h3>
-<button type="button" class="remove">Remove</button>
-</div>
-
-<label>Area name
-<input class="name" maxlength="60"
-value="${exterior?"Exterior area":"Room"} ${count}">
-</label>
-
-<div class="grid">
-
-<label>Length (m)
-<input class="length" type="number"
-min="0.1" max="100" step="0.01"
-placeholder="4" required>
-</label>
-
-${exterior?"":`
-<label>Width (m)
-<input class="width" type="number"
-min="0.1" max="100" step="0.01"
-placeholder="3" required>
-</label>`}
-
-<label>Height (m)
-<input class="height" type="number"
-min="0.1" max="20" step="0.01"
-value="2.4" required>
-</label>
-
-</div>
-
-${exterior ? surfaceHTML("exterior","Exterior wall","exterior") : `
-
-<p class="note">
-Tap a wall or ceiling to include or exclude it.
-</p>
-
-<div class="diagram">
-
-<button type="button" class="wall1 active"
-data-target="wall1" aria-pressed="true">Wall 1</button>
-
-<button type="button" class="wall2 active"
-data-target="wall2" aria-pressed="true">Wall 2</button>
-
-<button type="button" class="wall3 active"
-data-target="wall3" aria-pressed="true">Wall 3</button>
-
-<button type="button" class="wall4 active"
-data-target="wall4" aria-pressed="true">Wall 4</button>
-
-<button type="button" class="ceiling active"
-data-target="ceiling" aria-pressed="true">Ceiling</button>
-
-</div>
-
-${surfaceHTML("wall1","Wall 1 — Length side","wall")}
-${surfaceHTML("wall2","Wall 2 — Length side","wall")}
-${surfaceHTML("wall3","Wall 3 — Width side","wall")}
-${surfaceHTML("wall4","Wall 4 — Width side","wall")}
-${surfaceHTML("ceiling","Ceiling","ceiling")}
-
-`}
-
-`;
-
-room.querySelectorAll("[data-target]").forEach(button=>{
-
-button.addEventListener("click",()=>{
-
-const active=button.classList.toggle("active");
-button.setAttribute("aria-pressed",String(active));
-
-const surface=room.querySelector(
-`[data-key="${button.dataset.target}"]`
-);
-
-surface.hidden=!active;
-
-surface.querySelectorAll("input,select").forEach(input=>{
-input.disabled=!active;
-});
-
-calculate();
-
-});
-
-});
-
-room.querySelector(".remove").addEventListener("click",()=>{
-
-if(rooms.children.length===1){
-alert("Keep at least one project area.");
-return;
-}
-
-room.remove();
-calculate();
-
-});
-
-rooms.appendChild(room);
-calculate();
-
-}
-
-function calculate(){
-
-const error=document.getElementById("error");
-const breakdown=document.getElementById("breakdown");
-const printButton=document.getElementById("printButton");
-
-error.textContent="";
-breakdown.replaceChildren();
-printButton.disabled=true;
-document.getElementById("price").textContent="—";
-document.getElementById("area").textContent=
-"Complete your project measurements.";
-document.getElementById("adjustments").textContent="";
-document.getElementById("asbestos").hidden=true;
-
-let items=[];
-
-for(const room of rooms.querySelectorAll(".room")){
-
-const name=room.querySelector(".name").value.trim()||"Room";
-const exterior=room.dataset.exterior==="true";
-
-const l=Number(room.querySelector(".length").value);
-const w=exterior?0:Number(room.querySelector(".width").value);
-const h=Number(room.querySelector(".height").value);
-
-if(l<=0||h<=0||(!exterior&&w<=0)){
-return false;
-}
-
-if(!room.querySelector(".length").validity.valid||
-!room.querySelector(".height").validity.valid||
-(!exterior&&!room.querySelector(".width").validity.valid)){
-return false;
-}
-
-for(const surface of room.querySelectorAll(".surface")){
-
-if(surface.hidden)continue;
-
-const key=surface.dataset.key;
-const type=surface.dataset.type;
-
-let gross=0;
-
-if(key==="wall1"||key==="wall2"||key==="exterior"){
-gross=l*h;
-}else if(key==="wall3"||key==="wall4"){
-gross=w*h;
-}else{
-gross=l*w;
-}
-
-const deductionInput=surface.querySelector(".deduction");
-const deduction=deductionInput?Number(deductionInput.value):0;
-
-if(deductionInput&&!deductionInput.validity.valid){
-return false;
-}
-
-if(deduction>gross){
-error.textContent=name+": deductions exceed surface area.";
-return false;
-}
-
-const area=Math.max(0,gross-deduction);
-
-surface.querySelector(".surfaceArea").textContent=
-"Net area: "+area.toFixed(2)+" m²";
-
-if(area===0)continue;
-
-const service=surface.querySelector(".service").value;
-const plaster=surface.querySelector(".plaster").checked;
-const paper=surface.querySelector(".paper")?.checked||false;
-
-items.push({
-name,
-title:surface.querySelector("strong").textContent,
-type,
-service,
-area,
-highRoom:!exterior&&h>3,
-plaster,
-paper
-});
-
-}
-
-}
-
-if(!items.length){
-error.textContent="Select at least one surface.";
-return false;
-}
-
-const ceilingOnly=items.every(item=>item.type==="ceiling");
-
-const skimmingOnly=items.every(item=>
-item.service==="skim"||item.service==="artex"
-);
-
-let baseLow=0;
-let baseHigh=0;
-let extras=0;
-let totalArea=0;
-let heightLow=0;
-let heightHigh=0;
-
-for(const item of items){
-
-const rate=services[item.service];
-
-const lowRate=item.service==="skim"&&ceilingOnly
-?17:rate.low;
-
-const highRate=rate.high;
-
-const low=item.area*lowRate;
-const high=item.area*highRate;
-
-const extra=item.area*4*
-(Number(item.plaster)+Number(item.paper));
-
-const surchargeLow=item.highRoom?low*0.1:0;
-const surchargeHigh=item.highRoom?high*0.1:0;
-
-baseLow+=low;
-baseHigh+=high;
-heightLow+=surchargeLow;
-heightHigh+=surchargeHigh;
-extras+=extra;
-totalArea+=item.area;
-
-const line=document.createElement("div");
-line.className="line";
-
-const title=document.createElement("strong");
-title.textContent=item.name+" — "+item.title;
-
-const detail=document.createElement("div");
-detail.textContent=rate.name+" | "+item.area.toFixed(2)+" m²";
-
-const price=document.createElement("div");
-price.textContent=range(low,high);
-
-line.append(title,detail,price);
-
-if(extra>0){
-const text=document.createElement("div");
-text.textContent="Removal work: "+money(extra);
-line.append(text);
-}
-
-if(item.highRoom){
-const text=document.createElement("div");
-text.textContent="Height surcharge: "+
-range(surchargeLow,surchargeHigh);
-line.append(text);
-}
-
-breakdown.append(line);
-
-if(item.service==="artex"||item.plaster||item.paper){
-document.getElementById("asbestos").hidden=false;
-}
-
-}
-
-const minimumLow=skimmingOnly
-?Math.max(0,250-baseLow):0;
-
-const minimumHigh=skimmingOnly
-?Math.max(0,250-baseHigh):0;
-
-const low=baseLow+minimumLow+heightLow+extras;
-const high=baseHigh+minimumHigh+heightHigh+extras;
-
-document.getElementById("price").textContent=range(low,high);
-
-document.getElementById("area").textContent=
-"Total project area: "+totalArea.toFixed(2)+" m²";
-
-const adjustments=[];
-
-if(minimumLow>0||minimumHigh>0){
-adjustments.push("£250 minimum skimming charge applied where required.");
-}
-
-if(heightHigh>0){
-adjustments.push("10% height surcharge included.");
-}
-
-if(extras>0){
-adjustments.push("Removal work included: "+money(extras)+".");
-}
-
-document.getElementById("adjustments").textContent=
-adjustments.join(" ");
-
-printButton.disabled=false;
-
-return true;
-
-}
-
-document.getElementById("addRoom")
-.addEventListener("click",()=>addRoom(false));
-
-document.getElementById("addExterior")
-.addEventListener("click",()=>addRoom(true));
+document.getElementById("addButton")
+.addEventListener("click", addRoom);
 
 document.getElementById("calculator")
-.addEventListener("input",calculate);
+.addEventListener("input", function() {
+  result.style.display = "none";
+});
 
 document.getElementById("calculator")
-.addEventListener("change",calculate);
+.addEventListener("submit", function(event) {
 
-document.getElementById("calculator")
-.addEventListener("submit",event=>{
+  event.preventDefault();
 
-event.preventDefault();
+  let totalWalls = 0;
+  let totalCeilings = 0;
+  let details = [];
 
-if(calculate()){
-document.getElementById("estimate")
-.scrollIntoView({behavior:"smooth"});
-}
+  const error = document.getElementById("error");
+  error.textContent = "";
+  result.style.display = "none";
+
+  for (const room of document.querySelectorAll(".room")) {
+
+    const get = selector => room.querySelector(selector);
+
+    const name = get(".name").value.trim() || "Room";
+    const l = Number(get(".length").value);
+    const w = Number(get(".width").value);
+    const h = Number(get(".height").value);
+
+    const doors = Number(get(".doors").value);
+    const windows = Number(get(".windows").value);
+
+    let walls = 0;
+
+    if (get(".wall1").checked) walls += l * h;
+    if (get(".wall2").checked) walls += l * h;
+    if (get(".wall3").checked) walls += w * h;
+    if (get(".wall4").checked) walls += w * h;
+
+    const deductions = doors * 1.8 + windows * 1.5;
+
+    if (deductions > walls + 0.000001) {
+      error.textContent =
+      name + ": Door and window deductions exceed the selected wall area.";
+      return;
+    }
+
+    walls = Math.max(0, walls - deductions);
+
+    const ceiling = get(".ceiling").checked ? l * w : 0;
+
+    if (walls + ceiling <= 0) {
+      error.textContent =
+      name + ": Please select a surface to skim.";
+      return;
+    }
+
+    totalWalls += walls;
+    totalCeilings += ceiling;
+
+    details.push({
+      name: name,
+      walls: walls,
+      ceiling: ceiling,
+      area: walls + ceiling
+    });
+
+  }
+
+  const total = totalWalls + totalCeilings;
+  const ceilingOnly = totalWalls === 0;
+
+  const lowRate = ceilingOnly ? 17 : 15;
+  const highRate = 17;
+
+  const low = total < 15
+    ? 250
+    : Math.max(250, total * lowRate);
+
+  const high = total < 15
+    ? 250
+    : Math.max(250, total * highRate);
+
+  document.getElementById("price").textContent =
+  low === high
+  ? money(low)
+  : money(low) + " – " + money(high);
+
+  document.getElementById("totalArea").textContent =
+  "Total plastering area: " + total.toFixed(2) + " m²";
+
+  document.getElementById("rateInfo").textContent =
+  total < 15
+  ? "Minimum project charge applied."
+  : ceilingOnly
+  ? "Ceiling-only rate: £17 per m²."
+  : "Standard rate: £15–£17 per m².";
+
+  const postcode =
+  document.getElementById("postcode").value.trim();
+
+  document.getElementById("location").textContent =
+  postcode ? "Project postcode: " + postcode.toUpperCase() : "";
+
+  const breakdown = document.getElementById("breakdown");
+  breakdown.replaceChildren();
+
+  details.forEach(function(item) {
+
+    const line = document.createElement("div");
+    line.className = "line";
+
+    const title = document.createElement("strong");
+    title.textContent = item.name;
+
+    const info = document.createElement("div");
+
+    info.textContent =
+    "Walls: " + item.walls.toFixed(2) + " m² | " +
+    "Ceiling: " + item.ceiling.toFixed(2) + " m²";
+
+    const cost = document.createElement("div");
+
+    const roomLow = item.area / total * low;
+    const roomHigh = item.area / total * high;
+
+    cost.textContent =
+    "Allocated estimate: " + money(roomLow) +
+    (low === high ? "" : " – " + money(roomHigh));
+
+    line.append(title, info, cost);
+    breakdown.appendChild(line);
+
+  });
+
+  result.style.display = "block";
+
+  result.scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
 
 });
 
 document.getElementById("printButton")
-.addEventListener("click",()=>window.print());
+.addEventListener("click", function() {
+  window.print();
+});
 
 addRoom();
 
 </script>
 
+<div style="text-align:center; padding:30px 15px;">
+  <h2>Need a more detailed quotation?</h2>
+  <p>Calculate different plastering services, preparation work and multiple rooms.</p>
+  <a href="advanced.html" style="display:inline-block; background:#2563eb; color:white; padding:16px 30px; border-radius:10px; text-decoration:none; font-weight:bold;">
+    Advanced Quotation →
+  </a>
+</div>
 </body>
 </html>
