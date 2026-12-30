@@ -279,6 +279,16 @@ Prices are indicative and subject to inspection.
 Regional pricing is approximate and postcode districts may cross regional boundaries.
 </p>
 
+<section id="local-contractor" hidden style="background:#151513;color:#fff;border:1px solid #d4af65;border-radius:14px;padding:20px;margin:20px 0;">
+<h3 style="color:#efcf90;margin-top:0">Need a professional plasterer in your area?</h3>
+<p>SS Plastering serves your postcode area. Contact us for a free personalised quotation, subject to availability and site assessment.</p>
+<p><strong>07490 046246</strong></p>
+<div style="display:flex;flex-wrap:wrap;gap:10px">
+<a style="background:#efcf90;color:#151513;padding:12px 16px;border-radius:8px;font-weight:bold;text-decoration:none" href="tel:+447490046246">Call Now</a>
+<a style="background:#efcf90;color:#151513;padding:12px 16px;border-radius:8px;font-weight:bold;text-decoration:none" href="https://wa.me/447490046246?text=Hello%2C%20I%20found%20SS%20Plastering%20through%20PlasterQuote%20UK." target="_blank" rel="noopener noreferrer">WhatsApp</a>
+<a style="background:#efcf90;color:#151513;padding:12px 16px;border-radius:8px;font-weight:bold;text-decoration:none" href="https://ss-plastering.co.uk/" target="_blank" rel="noopener noreferrer">Visit Website</a>
+</div><p style="font-size:12px;color:#e5e5e5">SS Plastering and PlasterQuote UK share the same owner.</p>
+</section>
 <section class="quote-request" id="quote-request" data-calculator="Quick estimate" hidden>
   <h3>Ready to get a quotation?</h3>
   <p class="note">Send your project measurements and estimate to request a quote from a plasterer.</p>
@@ -353,13 +363,18 @@ Print / Save Estimate as PDF
 
 <footer class="site-footer">
   <strong>PlasterQuote UK</strong><br>
-  Independent UK plastering cost calculator · © 2026
+  UK plastering cost calculator · © 2026
 </footer>
 
 <script src="postcode-pricing.js"></script>
 <script src="quote-request.js"></script>
 <script>
 
+function updateLocalContractor(show) {
+  const prefix = document.getElementById("postcode").value.trim().toUpperCase().match(/^([A-Z]{1,2})(?=\d|$)/)?.[1];
+  const coverage = new Set(["TW","UB","W","SW","NW","HA","KT","GU","SL","RG","WD","HP","AL","LU","SM","EC","WC"]);
+  document.getElementById("local-contractor").hidden = !(show && coverage.has(prefix));
+}
 const rooms = document.getElementById("rooms");
 const result = document.getElementById("result");
 let roomNumber = 0;
@@ -457,6 +472,7 @@ function addRoom() {
       room.remove();
       result.style.display = "none";
   quoteRequest.clear();
+  updateLocalContractor(false);
     } else {
       alert("Keep at least one room.");
     }
@@ -466,6 +482,7 @@ function addRoom() {
   rooms.appendChild(room);
   result.style.display = "none";
   quoteRequest.clear();
+  updateLocalContractor(false);
 }
 
 function money(value) {
@@ -483,6 +500,7 @@ document.getElementById("calculator")
 .addEventListener("input", function() {
   result.style.display = "none";
   quoteRequest.clear();
+  updateLocalContractor(false);
 });
 
 document.getElementById("calculator")
@@ -498,6 +516,7 @@ document.getElementById("calculator")
   error.textContent = "";
   result.style.display = "none";
   quoteRequest.clear();
+  updateLocalContractor(false);
 
   for (const room of document.querySelectorAll(".room")) {
 
@@ -619,6 +638,7 @@ document.getElementById("calculator")
 
   result.style.display = "block";
   quoteRequest.update();
+  updateLocalContractor(true);
 
   result.scrollIntoView({
     behavior: "smooth",
