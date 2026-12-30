@@ -231,14 +231,23 @@ body{background:white}
 .card{border:0}
 }
 </style>
+<meta name="theme-color" content="#151513">
+<link rel="icon" type="image/png" href="brand-mark.png">
+<link rel="stylesheet" href="brand.css">
 </head>
 <body>
 
-<header>
-<div class="brand">
-<div class="logo">PQ</div>
-<div>Plaster<span>Quote</span> UK</div>
-</div>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand-link" href="index.html" aria-label="PlasterQuote UK home">
+      <img class="brand-mark" src="brand-mark.png" width="52" height="52" alt="">
+      <span class="wordmark">Plaster<span>Quote</span><span class="brand-uk">UK</span></span>
+    </a>
+    <nav class="site-nav" aria-label="Quotation calculators">
+      <a href="index.html">Quick estimate</a>
+      <a href="advanced.html" aria-current="page">Advanced quotation</a>
+    </nav>
+  </div>
 </header>
 
 <section class="hero">
@@ -321,10 +330,9 @@ Print / Save Estimate as PDF
 
 </main>
 
-<footer>
-© 2026 PlasterQuote UK · Version 3.1
-<br><br>
-Independent plastering cost calculator
+<footer class="site-footer">
+  <strong>PlasterQuote UK</strong><br>
+  Independent UK plastering cost calculator · © 2026
 </footer>
 
 <script src="postcode-pricing.js"></script>

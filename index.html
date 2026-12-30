@@ -190,11 +190,25 @@ footer {
   .card { box-shadow: none; }
 }
 </style>
+<meta name="theme-color" content="#151513">
+<link rel="icon" type="image/png" href="brand-mark.png">
+<link rel="stylesheet" href="brand.css">
 </head>
 
 <body>
 
-<header>Plaster<span>Quote</span> UK</header>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand-link" href="index.html" aria-label="PlasterQuote UK home">
+      <img class="brand-mark" src="brand-mark.png" width="52" height="52" alt="">
+      <span class="wordmark">Plaster<span>Quote</span><span class="brand-uk">UK</span></span>
+    </a>
+    <nav class="site-nav" aria-label="Quotation calculators">
+      <a href="index.html" aria-current="page">Quick estimate</a>
+      <a href="advanced.html">Advanced quotation</a>
+    </nav>
+  </div>
+</header>
 
 <section class="hero">
   <span class="badge">FREE INSTANT ESTIMATE</span>
@@ -271,12 +285,17 @@ Print / Save Estimate as PDF
 
 </section>
 
+<section class="more-card">
+  <h2>Need a more detailed quotation?</h2>
+  <p>Calculate different plastering services, preparation work and multiple rooms.</p>
+  <a class="cta-link" href="advanced.html">Advanced quotation →</a>
+</section>
+
 </main>
 
-<footer>
-© 2026 PlasterQuote UK
-<br><br>
-Independent UK plastering cost calculator
+<footer class="site-footer">
+  <strong>PlasterQuote UK</strong><br>
+  Independent UK plastering cost calculator · © 2026
 </footer>
 
 <script src="postcode-pricing.js"></script>
@@ -553,12 +572,5 @@ addRoom();
 
 </script>
 
-<div style="text-align:center; padding:30px 15px;">
-  <h2>Need a more detailed quotation?</h2>
-  <p>Calculate different plastering services, preparation work and multiple rooms.</p>
-  <a href="advanced.html" style="display:inline-block; background:#2563eb; color:white; padding:16px 30px; border-radius:10px; text-decoration:none; font-weight:bold;">
-    Advanced Quotation →
-  </a>
-</div>
 </body>
 </html>
