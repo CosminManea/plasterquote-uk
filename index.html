@@ -210,8 +210,9 @@ footer {
 <h2>Build your plastering estimate</h2>
 
 <label for="postcode">Project postcode (optional)</label>
-<input id="postcode" placeholder="e.g. TW15 1AA"
+<input autocomplete="postal-code" id="postcode" placeholder="e.g. TW15 1AA"
 maxlength="10">
+<p class="note">Enter a postcode or district for an approximate regional price adjustment. Leave blank for standard UK rates.</p>
 
 <label>Service</label>
 <p>Standard skimming</p>
@@ -229,8 +230,9 @@ Calculate My Estimate
 <p id="error" role="alert"></p>
 
 <p class="note">
-Standard skimming: £15–£17 per m².
-Ceiling-only projects: £17 per m².
+Base skimming rates: £15–£17 per m².
+Ceiling-only base rate: £17 per m².
+Rates vary by postcode pricing zone.
 Minimum project charge: £250.
 </p>
 
@@ -260,7 +262,7 @@ may affect the final quotation.
 
 <p class="note">
 Prices are indicative and subject to inspection.
-Regional pricing is not yet available.
+Regional pricing is approximate and postcode districts may cross regional boundaries.
 </p>
 
 <button type="button" class="primary" id="printButton">
@@ -277,6 +279,7 @@ Print / Save Estimate as PDF
 Independent UK plastering cost calculator
 </footer>
 
+<script src="postcode-pricing.js"></script>
 <script>
 
 const rooms = document.getElementById("rooms");
@@ -463,11 +466,17 @@ document.getElementById("calculator")
 
   }
 
+  const pricing = postcodePricing.lookup(document.getElementById("postcode").value);
+  if (pricing.error) {
+    error.textContent = pricing.error;
+    return;
+  }
+
   const total = totalWalls + totalCeilings;
   const ceilingOnly = totalWalls === 0;
 
-  const lowRate = ceilingOnly ? 17 : 15;
-  const highRate = 17;
+  const lowRate = (ceilingOnly ? 17 : 15) * pricing.multiplier;
+  const highRate = 17 * pricing.multiplier;
 
   const low = total < 15
     ? 250
@@ -486,17 +495,14 @@ document.getElementById("calculator")
   "Total plastering area: " + total.toFixed(2) + " m²";
 
   document.getElementById("rateInfo").textContent =
-  total < 15
+  low === 250 && high === 250
   ? "Minimum project charge applied."
   : ceilingOnly
-  ? "Ceiling-only rate: £17 per m²."
-  : "Standard rate: £15–£17 per m².";
-
-  const postcode =
-  document.getElementById("postcode").value.trim();
+  ? "Regional ceiling-only rate: " + money(highRate) + " per m²."
+  : "Regional skimming rate: " + money(lowRate) + "–" + money(highRate) + " per m².";
 
   document.getElementById("location").textContent =
-  postcode ? "Project postcode: " + postcode.toUpperCase() : "";
+  postcodePricing.description(pricing);
 
   const breakdown = document.getElementById("breakdown");
   breakdown.replaceChildren();

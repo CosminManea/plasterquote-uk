@@ -254,8 +254,9 @@ body{background:white}
 
 <h2>1. Your project</h2>
 
-<label for="postcode">Project postcode</label>
-<input id="postcode" maxlength="10" placeholder="e.g. TW15 1AA">
+<label for="postcode">Project postcode (optional)</label>
+<input autocomplete="postal-code" id="postcode" maxlength="10" placeholder="e.g. TW15 1AA">
+<p class="note">Enter a postcode or district for an approximate regional price adjustment. Leave blank for standard UK rates.</p>
 
 <h2>2. Add your rooms or exterior areas</h2>
 
@@ -309,7 +310,7 @@ Asbestos testing and removal are not included.
 This is an indicative estimate, not a guaranteed
 quotation. Site conditions, access, scaffolding,
 waste disposal and applicable VAT may affect the
-final price. Postcode-based pricing is not yet enabled.
+final price. Regional pricing is approximate and postcode districts may cross regional boundaries.
 </p>
 
 <button type="button" class="primary" id="printButton" disabled>
@@ -321,11 +322,12 @@ Print / Save Estimate as PDF
 </main>
 
 <footer>
-© 2026 PlasterQuote UK · Version 3.0
+© 2026 PlasterQuote UK · Version 3.1
 <br><br>
 Independent plastering cost calculator
 </footer>
 
+<script src="postcode-pricing.js"></script>
 <script>
 
 const services = {
@@ -536,6 +538,12 @@ document.getElementById("area").textContent=
 document.getElementById("adjustments").textContent="";
 document.getElementById("asbestos").hidden=true;
 
+const pricing=postcodePricing.lookup(document.getElementById("postcode").value);
+if(pricing.error){
+error.textContent=pricing.error;
+return false;
+}
+
 let items=[];
 
 for(const room of rooms.querySelectorAll(".room")){
@@ -639,8 +647,8 @@ const lowRate=item.service==="skim"&&ceilingOnly
 
 const highRate=rate.high;
 
-const low=item.area*lowRate;
-const high=item.area*highRate;
+const low=item.area*lowRate*pricing.multiplier;
+const high=item.area*highRate*pricing.multiplier;
 
 const extra=item.area*4*
 (Number(item.plaster)+Number(item.paper));
@@ -704,7 +712,7 @@ document.getElementById("price").textContent=range(low,high);
 document.getElementById("area").textContent=
 "Total project area: "+totalArea.toFixed(2)+" m²";
 
-const adjustments=[];
+const adjustments=[postcodePricing.description(pricing)+"."];
 
 if(minimumLow>0||minimumHigh>0){
 adjustments.push("£250 minimum skimming charge applied where required.");
@@ -715,7 +723,7 @@ adjustments.push("10% height surcharge included.");
 }
 
 if(extras>0){
-adjustments.push("Removal work included: "+money(extras)+".");
+adjustments.push("Removal work included at the fixed £4/m² rate: "+money(extras)+".");
 }
 
 document.getElementById("adjustments").textContent=
