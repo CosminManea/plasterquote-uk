@@ -279,7 +279,65 @@ Prices are indicative and subject to inspection.
 Regional pricing is approximate and postcode districts may cross regional boundaries.
 </p>
 
-<button type="button" class="primary" id="printButton">
+<section class="quote-request" id="quote-request" data-calculator="Quick estimate" hidden>
+  <h3>Ready to get a quotation?</h3>
+  <p class="note">Send your project measurements and estimate to request a quote from a plasterer.</p>
+  <button type="button" class="primary" id="request-toggle" aria-expanded="false" aria-controls="request-form">Request a Free Quotation</button>
+
+  <form id="request-form" class="request-form" action="https://formsubmit.co/plasterquoteuk@gmail.com" method="POST" hidden>
+    <input type="hidden" name="_subject" value="New PlasterQuote UK quotation request">
+    <input type="hidden" name="_template" value="table">
+    <input type="hidden" name="_next" value="https://cosminmanea.github.io/plasterquote-uk/thank-you.html">
+    <input type="hidden" name="_url" value="https://cosminmanea.github.io/plasterquote-uk/index.html">
+    <div hidden><label>Leave this field blank <input type="text" name="_honey" autocomplete="off" tabindex="-1"></label></div>
+    <input type="hidden" name="calculator">
+    <input type="hidden" name="estimated_price">
+    <input type="hidden" name="project_area">
+    <input type="hidden" name="regional_pricing">
+    <input type="hidden" name="project_measurements">
+    <input type="hidden" name="itemised_breakdown">
+
+    <div class="request-estimate">
+      <span>Calculated project estimate</span>
+      <strong id="request-price">—</strong>
+      <small>Indicative estimate — a final quotation is subject to review.</small>
+    </div>
+
+    <div class="request-grid">
+      <label>Full name
+        <input type="text" name="name" autocomplete="name" maxlength="100" required>
+      </label>
+      <label>Email address
+        <input type="email" name="email" autocomplete="email" maxlength="254" required>
+      </label>
+      <label>Phone number (optional)
+        <input type="tel" name="phone" autocomplete="tel" maxlength="30">
+      </label>
+      <label>Project postcode
+        <input id="request-postcode" type="text" name="postcode" readonly>
+      </label>
+    </div>
+    <p class="note"><a class="request-edit" href="#postcode">Edit the postcode in the calculator</a> and recalculate if needed.</p>
+    <label>Preferred start date (optional)
+      <select name="preferred_start">
+        <option value="">Not specified</option>
+        <option>As soon as possible</option>
+        <option>Within 2 weeks</option>
+        <option>Within 1 month</option>
+        <option>In 1–3 months</option>
+        <option>Flexible</option>
+      </select>
+    </label>
+    <label>Additional project details (optional)
+      <textarea name="message" rows="4" maxlength="2000" placeholder="Tell us anything else that would help us quote for your project."></textarea>
+    </label>
+    <p class="note request-privacy">By submitting, you are asking PlasterQuote UK to contact you about this project. Your contact details and project information will be sent to the PlasterQuote UK enquiries inbox via FormSubmit, which retains submissions for 30 days. Please do not include payment details or other sensitive information. <a href="https://formsubmit.co/privacy.pdf" target="_blank" rel="noopener noreferrer">FormSubmit privacy policy</a>.</p>
+    <p class="note" id="request-status" role="status"></p>
+    <button type="submit" id="send-request" class="primary" disabled>Send Quotation Request</button>
+  </form>
+</section>
+
+<button type="button" class="secondary" id="printButton">
 Print / Save Estimate as PDF
 </button>
 
@@ -299,6 +357,7 @@ Print / Save Estimate as PDF
 </footer>
 
 <script src="postcode-pricing.js"></script>
+<script src="quote-request.js"></script>
 <script>
 
 const rooms = document.getElementById("rooms");
@@ -397,6 +456,7 @@ function addRoom() {
     if (rooms.children.length > 1) {
       room.remove();
       result.style.display = "none";
+  quoteRequest.clear();
     } else {
       alert("Keep at least one room.");
     }
@@ -405,6 +465,7 @@ function addRoom() {
 
   rooms.appendChild(room);
   result.style.display = "none";
+  quoteRequest.clear();
 }
 
 function money(value) {
@@ -421,6 +482,7 @@ document.getElementById("addButton")
 document.getElementById("calculator")
 .addEventListener("input", function() {
   result.style.display = "none";
+  quoteRequest.clear();
 });
 
 document.getElementById("calculator")
@@ -435,6 +497,7 @@ document.getElementById("calculator")
   const error = document.getElementById("error");
   error.textContent = "";
   result.style.display = "none";
+  quoteRequest.clear();
 
   for (const room of document.querySelectorAll(".room")) {
 
@@ -555,6 +618,7 @@ document.getElementById("calculator")
   });
 
   result.style.display = "block";
+  quoteRequest.update();
 
   result.scrollIntoView({
     behavior: "smooth",
@@ -574,3 +638,4 @@ addRoom();
 
 </body>
 </html>
+

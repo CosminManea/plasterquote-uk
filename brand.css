@@ -284,3 +284,57 @@ button, .cta-link { transition: background-color .15s, box-shadow .15s; }
 @media (prefers-reduced-motion: reduce) {
   button, .cta-link { transition: none; }
 }
+
+/* Customer quotation request */
+.quote-request {
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+  margin: 26px 0 16px;
+}
+.quote-request h3 { margin: 0 0 8px; font-size: 20px; }
+.quote-request[hidden], .request-form[hidden] { display: none !important; }
+.request-form {
+  margin-top: 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 20px;
+  background: #faf8f4;
+}
+.request-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  column-gap: 14px;
+}
+.request-estimate {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  background: #f5e8cf;
+  border: 1px solid #ddc79e;
+  border-radius: 9px;
+  color: #5d4115;
+}
+.request-estimate strong { font-size: clamp(22px, 5vw, 30px); }
+.request-estimate small { line-height: 1.5; }
+.request-form label input, .request-form label textarea, .request-form label select { margin-top: 6px; }
+.request-form input[readonly] { background: #f0ede7; }
+.request-form textarea {
+  display: block;
+  resize: vertical;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #c9c3b7;
+  border-radius: 8px;
+  background: white;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
+.request-form textarea:focus-visible { outline: 3px solid #a77c2a; outline-offset: 3px; }
+.request-form a { color: #6b4c17; text-underline-offset: 2px; }
+#request-status { color: #964b1a; font-weight: 650; }
+#request-status:empty { display: none; }
+@media(max-width:600px) { .request-grid { grid-template-columns: 1fr; } .request-form { padding: 14px; } }
+@media print { .quote-request { display: none !important; } }
+
