@@ -294,7 +294,7 @@ Regional pricing is approximate and postcode districts may cross regional bounda
   <p class="note">Send your project measurements and estimate to request a quote from a plasterer.</p>
   <button type="button" class="primary" id="request-toggle" aria-expanded="false" aria-controls="request-form">Request a Free Quotation</button>
 
-  <form id="request-form" class="request-form" action="https://formspree.io/f/xpprnznv" method="POST" hidden>
+  <form id="request-form" enctype="multipart/form-data" class="request-form" action="https://formspree.io/f/xpprnznv" method="POST" hidden>
     <input type="hidden" name="subject" value="New PlasterQuote UK quotation request">
 
     <input type="hidden" name="source_page" value="https://cosminmanea.github.io/plasterquote-uk/index.html">
@@ -340,7 +340,14 @@ Regional pricing is approximate and postcode districts may cross regional bounda
     <label>Additional project details (optional)
       <textarea name="message" rows="4" maxlength="2000" placeholder="Tell us anything else that would help us quote for your project."></textarea>
     </label>
-    <p class="note request-privacy">Read our <a href="privacy-policy.html">Privacy Policy</a>. By submitting, you are asking PlasterQuote UK to contact you about this project. Your contact details and project information will be sent to the PlasterQuote UK enquiries inbox via Formspree, which processes and stores quotation requests. Please do not include payment details or other sensitive information. <a href="https://formspree.io/legal/privacy-policy/" target="_blank" rel="noopener noreferrer">Formspree privacy policy</a>.</p>
+    <fieldset style="min-width:0;border:1px solid #89734a;border-radius:10px;padding:14px">
+      <legend>Project photos (optional)</legend>
+      <p class="note" id="photo-help">Choose up to 3 photos together (JPEG, PNG or WebP, up to 10 MB each). Show the surfaces that need work. Avoid faces, documents and house numbers. Remove location data before sharing.</p>
+      <input style="max-width:100%" type="file" id="project-photos" name="photos" multiple accept="image/jpeg,image/png,image/webp" aria-label="Project photos" aria-describedby="photo-help photo-status">
+      <p class="note" role="status" id="photo-status" style="overflow-wrap:anywhere"></p>
+      <button type="button" id="clear-photos" hidden>Remove all photos</button>
+    </fieldset>
+    <p class="note request-privacy">Read our <a href="privacy-policy.html">Privacy Policy</a>. By submitting, you are asking PlasterQuote UK to contact you about this project. Your contact details, project information and any attached photos will be sent to the PlasterQuote UK enquiries inbox via Formspree, which processes and stores quotation requests. Please do not include payment details or other sensitive information. <a href="https://formspree.io/legal/privacy-policy/" target="_blank" rel="noopener noreferrer">Formspree privacy policy</a>.</p>
     <p class="note" id="request-status" role="status"></p>
     <button type="submit" id="send-request" class="primary" disabled>Send Quotation Request</button>
   </form>

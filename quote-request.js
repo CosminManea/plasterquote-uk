@@ -8,6 +8,35 @@
   const send = document.getElementById("send-request");
   const status = document.getElementById("request-status");
   const requestPrice = document.getElementById("request-price");
+  const photos = document.getElementById("project-photos");
+  if (photos) {
+    const remove = document.getElementById("clear-photos");
+    const feedback = document.getElementById("photo-status");
+    function validatePhotos() {
+      const files = Array.from(photos.files);
+      let error = "";
+      if (files.length > 3) error = "Choose no more than 3 photos.";
+      else if (files.some(file => !["image/jpeg", "image/png", "image/webp"].includes(file.type)))
+        error = "Choose JPEG, PNG or WebP photos only.";
+      else if (files.some(file => !file.size || file.size > 10000000))
+        error = "Each photo must be non-empty and no larger than 10 MB.";
+      photos.setCustomValidity(error);
+      photos.setAttribute("aria-invalid", String(Boolean(error)));
+      feedback.textContent = error || files.map(file => file.name).join(", ");
+      remove.hidden = !files.length;
+    }
+    photos.addEventListener("change", validatePhotos);
+    remove.addEventListener("click", () => {
+      photos.value = "";
+      validatePhotos();
+      photos.focus();
+    });
+    form.addEventListener("reset", () => setTimeout(validatePhotos, 0));
+    form.addEventListener("formdata", event => {
+      if (!photos.files.length) event.formData.delete("photos");
+    });
+    validatePhotos();
+  }
   const fields = form.elements;
   const calculator = document.getElementById("calculator");
   const postcodeInput = document.getElementById("postcode");
