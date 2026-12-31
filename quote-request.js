@@ -8,6 +8,52 @@
   const send = document.getElementById("send-request");
   const status = document.getElementById("request-status");
   const requestPrice = document.getElementById("request-price");
+  let reference;
+  function setReference() {
+    const field = document.getElementById("enquiry-reference");
+    if (!field) return;
+    if (!reference) {
+      const bytes = crypto.getRandomValues(new Uint8Array(6));
+      const suffix = Array.from(bytes, n => n.toString(16).padStart(2, "0")).join("").toUpperCase();
+      reference = "PQ-" + new Date().getFullYear() + "-" + suffix;
+    }
+    field.value = reference;
+    document.getElementById("reference-display").textContent = reference;
+  }
+  form.addEventListener("reset", () => {
+    reference = null;
+    setTimeout(setReference, 0);
+  });
+  window.addEventListener("pageshow", event => {
+    if (event.persisted && submitted) {
+      reference = null;
+      submitted = false;
+      setReference();
+    }
+  });
+  let submitted = false;
+  const startDate = document.getElementById("preferred-start");
+  const timeframe = form.elements.namedItem("preferred_start");
+  function updateStartDate() {
+    if (!startDate) return;
+    const specific = timeframe.value === "Specific date";
+    document.getElementById("date-choice").hidden = !specific;
+    startDate.disabled = !specific;
+    startDate.required = specific;
+    const now = new Date();
+    const pad = number => String(number).padStart(2, "0");
+    const today = [now.getFullYear(), pad(now.getMonth() + 1), pad(now.getDate())].join("-");
+    startDate.min = today;
+    startDate.setCustomValidity(startDate.value && startDate.value < today
+      ? "Choose today or a future date, or leave this blank." : "");
+  }
+  if (startDate) {
+    timeframe.addEventListener("change", updateStartDate);
+    updateStartDate();
+    startDate.addEventListener("input", updateStartDate);
+    startDate.addEventListener("focus", updateStartDate);
+    form.addEventListener("reset", () => setTimeout(updateStartDate, 0));
+  }
   const fields = form.elements;
   const calculator = document.getElementById("calculator");
   const postcodeInput = document.getElementById("postcode");
@@ -83,6 +129,7 @@
     form.hidden = !open;
     toggle.setAttribute("aria-expanded", String(open));
     if (open) {
+      setReference();
       refreshSubmission();
       if (calculatedPostcode) fields.namedItem("name").focus();
       else status.scrollIntoView({block:"nearest", behavior:"smooth"});
@@ -90,11 +137,14 @@
   });
 
   form.addEventListener("submit", event => {
+    updateStartDate();
     if (!refreshSubmission() || !form.checkValidity()) {
       event.preventDefault();
       form.reportValidity();
       return;
     }
+    setReference();
+    submitted = true;
     // Standard HTTPS form submission: Formspree handles anti-spam and delivery.
     // Never display a success message locally before the provider accepts it.
   });

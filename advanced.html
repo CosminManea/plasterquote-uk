@@ -356,6 +356,8 @@ final price. Regional pricing is approximate and postcode districts may cross re
       <small>Indicative estimate — a final quotation is subject to review.</small>
     </div>
 
+    <p class="note">Enquiry reference <b id="reference-display" style="color:#efcf90;overflow-wrap:anywhere"></b><br>Keep this reference for follow-up. Send the form below to submit your request.</p>
+    <input type="hidden" name="enquiry_reference" id="enquiry-reference">
     <div class="request-grid">
       <label>Full name
         <input type="text" name="name" autocomplete="name" maxlength="100" required>
@@ -379,8 +381,15 @@ final price. Regional pricing is approximate and postcode districts may cross re
         <option>Within 1 month</option>
         <option>In 1–3 months</option>
         <option>Flexible</option>
+        <option value="Specific date">Choose a specific date</option>
       </select>
     </label>
+    <div id="date-choice" hidden>
+      <label>Preferred date
+        <input id="preferred-start" name="preferred_start_date" type="date" disabled style="min-width:0;width:100%;box-sizing:border-box">
+      </label>
+      <small>Choose today or a future date. We’ll confirm availability before booking.</small>
+    </div>
     <label>Additional project details (optional)
       <textarea name="message" rows="4" maxlength="2000" placeholder="Tell us anything else that would help us quote for your project."></textarea>
     </label>
@@ -404,7 +413,7 @@ Print / Save Estimate as PDF
 </footer>
 
 <script src="postcode-pricing.js"></script>
-<script src="quote-request.js"></script>
+<script src="quote-request.js?v=dates-refs-1"></script>
 <script>
 
 function updateLocalContractor(show) {
