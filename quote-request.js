@@ -8,6 +8,30 @@
   const send = document.getElementById("send-request");
   const status = document.getElementById("request-status");
   const requestPrice = document.getElementById("request-price");
+  let reference;
+  function setReference() {
+    const field = document.getElementById("enquiry-reference");
+    if (!field) return;
+    if (!reference) {
+      const bytes = crypto.getRandomValues(new Uint8Array(6));
+      const suffix = Array.from(bytes, n => n.toString(16).padStart(2, "0")).join("").toUpperCase();
+      reference = "PQ-" + new Date().getFullYear() + "-" + suffix;
+    }
+    field.value = reference;
+    document.getElementById("reference-display").textContent = reference;
+  }
+  form.addEventListener("reset", () => {
+    reference = null;
+    setTimeout(setReference, 0);
+  });
+  window.addEventListener("pageshow", event => {
+    if (event.persisted && submitted) {
+      reference = null;
+      submitted = false;
+      setReference();
+    }
+  });
+  let submitted = false;
   const startDate = document.getElementById("preferred-start");
   function updateStartDate() {
     if (!startDate) return;
@@ -128,6 +152,7 @@
     form.hidden = !open;
     toggle.setAttribute("aria-expanded", String(open));
     if (open) {
+      setReference();
       refreshSubmission();
       if (calculatedPostcode) fields.namedItem("name").focus();
       else status.scrollIntoView({block:"nearest", behavior:"smooth"});
@@ -141,6 +166,8 @@
       form.reportValidity();
       return;
     }
+    setReference();
+    submitted = true;
     // Standard HTTPS form submission: Formspree handles anti-spam and delivery.
     // Never display a success message locally before the provider accepts it.
   });
