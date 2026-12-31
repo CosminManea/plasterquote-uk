@@ -412,8 +412,8 @@ Print / Save Estimate as PDF
   UK plastering cost calculator · © 2026
 </footer>
 
-<script src="postcode-pricing.js"></script>
-<script src="quote-request.js?v=dates-refs-1"></script>
+<script src="postcode-pricing.js?v=skim1"></script>
+<script src="quote-request.js?v=skim1"></script>
 <script>
 
 function updateLocalContractor(show) {
@@ -422,8 +422,8 @@ function updateLocalContractor(show) {
   document.getElementById("local-contractor").hidden = !(show && coverage.has(prefix));
 }
 const services = {
-skim:{name:"Standard skimming",low:15,high:17},
-artex:{name:"Skimming over Artex",low:17,high:17},
+skim:{name:"Standard skimming",low:14,high:16},
+artex:{name:"Skimming over Artex",low:16,high:16},
 bonding:{name:"Bonding and skimming",low:30,high:30},
 boarding:{name:"Plasterboarding and skimming",low:30,high:30},
 dotdab:{name:"Dot and dab and skimming",low:30,high:30},
@@ -720,9 +720,13 @@ return false;
 
 const ceilingOnly=items.every(item=>item.type==="ceiling");
 
-const skimmingOnly=items.every(item=>
-item.service==="skim"||item.service==="artex"
-);
+const isSkim=item=>item.service==="skim"||item.service==="artex";
+const skimmingOnly=items.every(isSkim);
+const skimPricing=postcodePricing.skimming(pricing);
+const regionalInfo=[
+  items.some(isSkim) ? "Skimming: "+postcodePricing.description(skimPricing) : "",
+  !skimmingOnly ? "Other services: "+postcodePricing.description(pricing) : ""
+].filter(Boolean).join("; ");
 
 let baseLow=0;
 let baseHigh=0;
@@ -736,12 +740,13 @@ for(const item of items){
 const rate=services[item.service];
 
 const lowRate=item.service==="skim"&&ceilingOnly
-?17:rate.low;
+?16:rate.low;
 
 const highRate=rate.high;
 
-const low=item.area*lowRate*pricing.multiplier;
-const high=item.area*highRate*pricing.multiplier;
+const multiplier=isSkim(item)?skimPricing.multiplier:pricing.multiplier;
+const low=item.area*lowRate*multiplier;
+const high=item.area*highRate*multiplier;
 
 const extra=item.area*4*
 (Number(item.plaster)+Number(item.paper));
@@ -805,7 +810,7 @@ document.getElementById("price").textContent=range(low,high);
 document.getElementById("area").textContent=
 "Total project area: "+totalArea.toFixed(2)+" m²";
 
-const adjustments=[postcodePricing.description(pricing)+"."];
+const adjustments=[regionalInfo+"."];
 
 if(minimumLow>0||minimumHigh>0){
 adjustments.push("£250 minimum skimming charge applied where required.");
@@ -823,7 +828,7 @@ document.getElementById("adjustments").textContent=
 adjustments.join(" ");
 
 printButton.disabled=false;
-quoteRequest.update();
+quoteRequest.update(regionalInfo);
   updateLocalContractor(true);
 
 return true;

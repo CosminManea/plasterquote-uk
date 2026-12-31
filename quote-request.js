@@ -103,7 +103,7 @@
     return true;
   }
 
-  function update() {
+  function update(regionalInfo) {
     const pricing = postcodePricing.lookup(postcodeInput.value);
     if (pricing.error) { clear(); return; }
     ready = true;
@@ -112,7 +112,7 @@
     setField("calculator", panel.dataset.calculator);
     setField("estimated_price", price);
     setField("project_area", document.getElementById(basic ? "totalArea" : "area").textContent);
-    setField("regional_pricing", postcodePricing.description(pricing));
+    setField("regional_pricing", regionalInfo || postcodePricing.description(pricing));
     setField("postcode", calculatedPostcode);
     setField("project_measurements", roomDescription());
     const lines = Array.from(document.querySelectorAll("#breakdown .line"));

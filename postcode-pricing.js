@@ -76,5 +76,10 @@
     return (pricing.postcode ? pricing.postcode + " · " : "") + pricing.label + " (" + adjustment + ")";
   }
 
-  window.postcodePricing = { lookup, description };
+  function skimming(pricing) {
+    if (!pricing.postcode || pricing.error) return pricing;
+    const percent = pricing.label === zones.central.label ? 10 : -10;
+    return { ...pricing, percent, multiplier: (100 + percent) / 100 };
+  }
+  window.postcodePricing = { lookup, description, skimming };
 })();

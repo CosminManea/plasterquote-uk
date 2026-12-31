@@ -244,9 +244,9 @@ Calculate My Estimate
 <p id="error" role="alert"></p>
 
 <p class="note">
-Base skimming rates: £15–£17 per m².
-Ceiling-only base rate: £17 per m².
-Rates vary by postcode pricing zone.
+Base skimming rates: £14–£16 per m².
+Ceiling-only base rate: £16 per m².
+Central London +10%, all other UK postcodes −10%.
 Minimum project charge: £250.
 </p>
 
@@ -375,8 +375,8 @@ Print / Save Estimate as PDF
   UK plastering cost calculator · © 2026
 </footer>
 
-<script src="postcode-pricing.js"></script>
-<script src="quote-request.js?v=dates-refs-1"></script>
+<script src="postcode-pricing.js?v=skim1"></script>
+<script src="quote-request.js?v=skim1"></script>
 <script>
 
 function updateLocalContractor(show) {
@@ -576,7 +576,7 @@ document.getElementById("calculator")
 
   }
 
-  const pricing = postcodePricing.lookup(document.getElementById("postcode").value);
+  const pricing = postcodePricing.skimming(postcodePricing.lookup(document.getElementById("postcode").value));
   if (pricing.error) {
     error.textContent = pricing.error;
     return;
@@ -585,8 +585,8 @@ document.getElementById("calculator")
   const total = totalWalls + totalCeilings;
   const ceilingOnly = totalWalls === 0;
 
-  const lowRate = (ceilingOnly ? 17 : 15) * pricing.multiplier;
-  const highRate = 17 * pricing.multiplier;
+  const lowRate = (ceilingOnly ? 16 : 14) * pricing.multiplier;
+  const highRate = 16 * pricing.multiplier;
 
   const low = total < 15
     ? 250
@@ -646,7 +646,7 @@ document.getElementById("calculator")
   });
 
   result.style.display = "block";
-  quoteRequest.update();
+  quoteRequest.update(postcodePricing.description(pricing));
   updateLocalContractor(true);
 
   result.scrollIntoView({
