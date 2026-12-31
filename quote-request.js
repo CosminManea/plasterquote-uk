@@ -8,6 +8,22 @@
   const send = document.getElementById("send-request");
   const status = document.getElementById("request-status");
   const requestPrice = document.getElementById("request-price");
+  const startDate = document.getElementById("preferred-start");
+  function updateStartDate() {
+    if (!startDate) return;
+    const now = new Date();
+    const pad = number => String(number).padStart(2, "0");
+    const today = [now.getFullYear(), pad(now.getMonth() + 1), pad(now.getDate())].join("-");
+    startDate.min = today;
+    startDate.setCustomValidity(startDate.value && startDate.value < today
+      ? "Choose today or a future date, or leave this blank." : "");
+  }
+  if (startDate) {
+    updateStartDate();
+    startDate.addEventListener("input", updateStartDate);
+    startDate.addEventListener("focus", updateStartDate);
+    form.addEventListener("reset", () => setTimeout(updateStartDate, 0));
+  }
   const photos = document.getElementById("project-photos");
   if (photos) {
     const remove = document.getElementById("clear-photos");
@@ -119,6 +135,7 @@
   });
 
   form.addEventListener("submit", event => {
+    updateStartDate();
     if (!refreshSubmission() || !form.checkValidity()) {
       event.preventDefault();
       form.reportValidity();
