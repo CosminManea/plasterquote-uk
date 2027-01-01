@@ -12,6 +12,28 @@ Deno.serve(async req=>{
  if(req.method==='OPTIONS')return new Response(null,{headers})
  if(req.method!=='POST')return reply({},405)
  try{
+ const requested=new URL(req.url).searchParams.get('trial')
+ if(requested!==null){
+ if(req.headers.get('origin')!==origin)return reply({},403)
+ const trials=()=>db.from('pro_trial_codes')
+ const fresh=requested==='start'
+ if(!fresh&&requested!=='open')return reply({},400)
+ const code=fresh?crypto.randomUUID().replaceAll('-','').toUpperCase():(await req.json()).code
+ if(typeof code!=='string'||!/^[A-F0-9]{32}$/.test(code))return reply({},400)
+ const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(code))
+ const code_hash=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')
+ if(fresh){
+ const {count,error}=await trials().select('id',{count:'exact',head:true}).gte('started_at',new Date(Date.now()-60000).toISOString())
+ if(error)throw error
+ if((count||0)>=60)return reply({},429)
+ }
+ const query=fresh?trials().insert({code_hash}).select('id,started_at'):trials().select('id,started_at').eq('code_hash',code_hash)
+ const {data,error}=await query.maybeSingle()
+ if(error)throw error
+ if(!data)return reply({},404)
+ const state=access(data.started_at,Date.now())
+ return reply({...state,code:fresh?code:undefined,html:state.mode==='trial'?studio.replace('ACCOUNT_SCOPE',data.id):undefined})
+ }
  const token=req.headers.get('Authorization')?.match(/^Bearer (.+)$/)?.[1]
  if(!token)return reply({},401)
  const {data:{user},error}=await db.auth.getUser(token)
