@@ -15,7 +15,7 @@ async function testCheckout(uid:string,plan:string){
  const secret=env('STRIPE_TEST_SECRET')
  const id=prices.get(plan)
  if(!expected.has(plan))return reply({},400)
- if(!secret.startsWith('sk_test_')||!id?.startsWith('price_'))return reply({error:'Test checkout is not configured'},503)
+ if(!/^(sk|rk)_test_/.test(secret)||!id?.startsWith('price_'))return reply({error:'Test checkout is not configured'},503)
  const stripe=new Stripe(secret,{httpClient:Stripe.createFetchHttpClient()})
  const price=await stripe.prices.retrieve(id)
  const interval=plan==='monthly'?'month':'year'
@@ -31,7 +31,7 @@ async function testCheckout(uid:string,plan:string){
 }
 async function verify(uid:string,id:string){
  const secret=env('STRIPE_TEST_SECRET')
- if(!secret.startsWith('sk_test_')||!/^cs_test_[a-zA-Z0-9]+$/.test(id))return false
+ if(!/^(sk|rk)_test_/.test(secret)||!/^cs_test_[a-zA-Z0-9]+$/.test(id))return false
  const stripe=new Stripe(secret,{httpClient:Stripe.createFetchHttpClient()})
  const s=await stripe.checkout.sessions.retrieve(id,{expand:['line_items','subscription','payment_intent.latest_charge']})
  const plan=s.metadata?.plan||''
@@ -50,7 +50,7 @@ Deno.serve(async req=>{
  if(req.method!=='POST')return reply({},405)
  try{
  const requested=new URL(req.url).searchParams.get('trial')
- if(requested==='ready')return reply({testKeyConfigured:env('STRIPE_TEST_SECRET').startsWith('sk_test_')})
+ if(requested==='ready')return reply({testKeyConfigured:/^(sk|rk)_test_/.test(env('STRIPE_TEST_SECRET'))})
  if(requested!==null){
  if(req.headers.get('origin')!==origin)return reply({},403)
  const trials=()=>db.from('pro_trial_codes')
@@ -77,5 +77,5 @@ Deno.serve(async req=>{
  return reply({...state,code:fresh?code:undefined,verified,html:state.mode!=='expired'?studio.replace('ACCOUNT_SCOPE',data.id):undefined})
  }
  return reply({},400)
- }catch{return reply({},503)}
+ }catch(e){return reply({error:(e as any)?.type==='StripePermissionError'?'permission':'unavailable'},503)}
 })
