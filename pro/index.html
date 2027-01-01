@@ -1,13 +1,115 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>PlasterQuote Pro | Member studio</title>
+<!doctype html><html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>PlasterQuote Pro | 7-day free trial</title>
 <style>
-*{box-sizing:border-box}body{background:#f5f4ef;color:#19231f;font:16px/1.55 system-ui;margin:0}header{padding:15px 5%;background:#17201e;color:white;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap}strong{color:#efc374}a{color:inherit}main{max-width:520px;background:white;border-radius:20px;padding:28px;margin:7vh auto}input,button{border:1px solid #aaa;border-radius:9px;padding:12px;font:inherit}input{width:100%;margin:8px 0}button{cursor:pointer;font-weight:bold;background:#efc374;color:#17201e;margin:4px}iframe{width:100%;height:calc(100dvh - 90px);border:none}small{font-weight:bold;color:#755111}#notice{margin:auto;text-align:center}h1{line-height:1.2}
+*{box-sizing:border-box}body{margin:0;color:#17201e;background:#f4f4ef;font:16px/1.5 system-ui}header{background:#17201e;color:white;padding:14px 5%;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}a{color:inherit;text-decoration:none;font-weight:750;font-size:20px}b{color:#edc373}main{max-width:540px;margin:5vh auto;padding:clamp(20px,5vw,38px);background:white;border-radius:20px;border:1px solid #dbdfd8}h1{font-size:clamp(28px,5vw,39px);letter-spacing:-1px;line-height:1.12;margin:12px 0}small{font-weight:750;letter-spacing:1.4px;color:#755010}button,input{font:inherit;border-radius:10px;padding:12px;border:1px solid #c1c7bd}button{background:#edc373;color:#17201e;font-weight:700;cursor:pointer;border:none}button:disabled{opacity:.6}main button,input{display:block;width:100%;margin:10px 0}form{border-top:1px solid #ddd;margin-top:22px;padding-top:20px}label,summary{font-weight:700;cursor:pointer}form button,header button{background:#253432;color:white}header button{padding:7px 12px;border:1px solid #68726d}p{color:#49544f}.note,#clock{font-size:14px}#notice:not(:empty),details{padding:12px 5%;background:#fff3da}#private{max-width:460px;font:16px monospace}iframe{width:100%;border:none;height:calc(100dvh - 80px);display:block;background:#f4f4ef}body:has(iframe:not([hidden])){display:flex;flex-direction:column;min-height:100dvh}iframe:not([hidden]){min-height:85dvh}[hidden]{display:none!important}
 </style>
-<header><a href="/">PlasterQuote <strong>PRO</strong></a><span id="clock"></span><button id="manage" hidden>Manage test plan</button><button id="logout" hidden>Sign out</button></header>
-<p role="status" id="notice"></p>
-<main id="gate"><small>FOR PLASTERERS</small><h1>Try Pro for seven days</h1><p>Register or sign in with an email code. Your trial begins on first verified access. No card or automatic charge.</p>
-<form id="login"><label>Email address<input id="email" type="email" autocomplete="email" required></label><button>Send my code</button></form>
-<form id="verify" hidden><label>Email code<input id="code" inputmode="numeric" autocomplete="one-time-code" required></label><button>Verify and open Pro</button><button type="button" id="back">Change email</button></form>
-<p>Saved business settings stay in this browser. Use a private device and close the studio when finished.</p></main>
-<main hidden id="ended"><h1>Your free trial has ended</h1><p id="plans">Payments are not available yet. You have not been charged.</p><div hidden id="test"><button data-plan="monthly">Monthly</button><button data-plan="annual">Annual</button><button data-plan="purchase">One-off purchase</button></div></main>
-<iframe title="Business calculator studio" hidden id="frame"></iframe>
-<script type="module" src="member.js"></script></html>
+<header><a href="/">PlasterQuote <b>PRO</b></a><span id="clock"></span><button id="leave" hidden>Sign out</button></header>
+<div id="notice" role="status"></div>
+<main id="gate"><small>FOR PLASTERERS</small><h1>Try Pro free for 7 days</h1>
+<p>Put your logo and rates on the Basic and Advanced calculators. Set postcode prices and print or save estimates as PDFs.</p>
+<button id="start">Start my 7-day free trial</button>
+<p class="note">No email, card or automatic charge. Your seven days start when you press the button. Save the private code we give you to return.</p>
+<form id="resume"><label for="code">Already started? Enter your trial code</label><input id="code" type="password" autocomplete="off" required placeholder="Paste your private code"><button>Open my trial</button></form>
+<p class="note">Use a private device. This browser remembers your code until sign-out or expiry. Business settings stay in this browser only. Room measurements are temporary.</p></main>
+<details id="access" hidden><summary>My private trial code</summary><label for="private">Save this code to reopen your trial</label><input id="private" readonly><button id="copy">Copy code</button>
+<span class="note"> Keep it private. We can’t recover lost codes. Use Save settings inside Pro to keep your rates on this device.</span></details>
+<main id="expired" hidden><small>PLASTERQUOTE PRO</small><h1>Your free trial has ended</h1><p>You haven’t been charged. Only test checkout is available.</p><a href="/">Use the free calculator →</a></main>
+<main id="plans" hidden><small>STRIPE SANDBOX · TEST CARDS ONLY</small><h1>Test a Pro plan</h1><p>No real charges. This test won’t change your trial or grant paid access.</p>
+<button data-plan="monthly">£9.99 per month</button>
+<button data-plan="annual">£99 per year</button>
+<button data-plan="purchase">£199 one-off purchase</button>
+<p class="note">Monthly and yearly plans simulate recurring payments. The one-off plan is a single test payment.</p><p id="result" role="status"></p></main>
+<iframe title="PlasterQuote Pro studio" id="studio" hidden></iframe>
+<script type="module">
+const $=id=>document.getElementById(id),key='pq.trial.code.v1',message=s=>$('notice').textContent=s
+let timer,busy=false,deadline=0
+function get(){try{return localStorage.getItem(key)}catch{return null}}
+function clear(){try{localStorage.removeItem(key)}catch{}}
+function closeStudio(){
+ clearTimeout(timer)
+ $('studio').hidden=true
+ $('studio').removeAttribute('srcdoc')
+ $('access').hidden=true
+ $('private').value=''
+ $('clock').textContent=''
+ deadline=0
+ clear()
+}
+let trialCode=''
+function showPlans(code){
+ trialCode=code
+ $('plans').hidden=!trialCode
+ const status=new URLSearchParams(location.search).get('sandbox')
+ $('result').textContent=status==='cancelled'?'Checkout cancelled.':status==='returned'?'Returned from checkout. Payment status has not been verified.':''
+}
+for(const button of document.querySelectorAll('[data-plan]'))button.onclick=async()=>{
+ if(busy||!trialCode)return
+ busy=true
+ const buttons=document.querySelectorAll('[data-plan]')
+ buttons.forEach(b=>b.disabled=true)
+ $('result').textContent='Opening Stripe test checkout…'
+ try{
+ const r=await fetch('https://bleqoqezqxffcydpiojp.supabase.co/functions/v1/pro?trial=checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:trialCode,plan:button.dataset.plan}),signal:AbortSignal.timeout(20000)})
+ if(!r.ok)throw Error()
+ const {url}=await r.json()
+ if(new URL(url).origin!=='https://checkout.stripe.com')throw Error()
+ location.assign(url)
+ }catch{$('result').textContent='Test checkout unavailable. Check Stripe sandbox settings.'}
+ finally{busy=false;buttons.forEach(b=>b.disabled=false)}
+}
+function expire(){
+ closeStudio()
+ message('')
+ $('gate').hidden=true
+ $('expired').hidden=false
+ $('leave').hidden=true
+}
+function tick(){
+ if(!deadline)return
+ const left=deadline-Date.now()
+ if(left<=0)return expire()
+ $('clock').textContent=Math.ceil(left/86400000)+'d left · Ends '+new Date(deadline).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})
+ clearTimeout(timer)
+ timer=setTimeout(tick,Math.min(60000,left))
+}
+async function openTrial(code){
+ if(busy)return
+ if(code!==null&&!/^[A-F0-9]{32}$/.test(code))return message('Check the code. Copy all 32 letters and numbers.')
+ busy=true
+ const buttons=document.querySelectorAll('main button')
+ buttons.forEach(b=>b.disabled=true)
+ message(code?'Checking your code…':'Starting your trial…')
+ try{
+ const start=Date.now()
+ const response=await fetch('https://bleqoqezqxffcydpiojp.supabase.co/functions/v1/pro?trial='+(code?'open':'start'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code}),cache:'no-store',signal:AbortSignal.timeout(30000)})
+ if(response.status===404||response.status===400){clear();return message('Code not recognised. Check your saved code and try again.')}
+ if(response.status===429)return message('Please wait a minute and try again.')
+ if(!response.ok)throw Error()
+ const data=await response.json()
+ if(data.mode==='expired'){showPlans(code);return expire()}
+ if(data.mode!=='trial'||!data.html||!Number.isFinite(data.remaining)||!(code||data.code))throw Error()
+ const saved=code||data.code
+ showPlans(saved)
+ try{localStorage.setItem(key,saved)}catch{}
+ $('private').value=saved.match(/.{4}/g).join('-')
+ $('access').open=!code||!get()
+ $('access').hidden=false
+ $('code').value=''
+ $('gate').hidden=true
+ $('leave').hidden=false
+ $('studio').srcdoc=data.html
+ $('studio').hidden=false
+ message('')
+ deadline=start+data.remaining
+ tick()
+ }catch{message('Couldn’t connect to Pro. Please reload and try again.')}
+ finally{buttons.forEach(b=>b.disabled=false);busy=false}
+}
+$('start').onclick=()=>openTrial(get()||null)
+$('resume').onsubmit=e=>{e.preventDefault();openTrial($('code').value.toUpperCase().replace(/[\s-]/g,''))}
+$('leave').onclick=()=>{if(confirm('Have you saved your private code? You’ll need it to sign back in.')){closeStudio();location.reload()}}
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('private').value);$('copy').textContent='Copied ✓'}catch{$('private').select();message('Select Copy to save your code.')}}
+document.addEventListener('visibilitychange',tick)
+window.addEventListener('pageshow',tick)
+window.addEventListener('storage',e=>{if(e.key===key&&deadline&&e.newValue!==$('private').value.replaceAll('-',''))location.reload()})
+if(get())openTrial(get())
+</script></html>
