@@ -99,7 +99,7 @@ async function openTrial(code){
  $('studio').srcdoc=data.html
  $('studio').hidden=false
  message('')
- if(data.verified){$('plans').hidden=true;$('clock').textContent='Sandbox payment verified';message('Test access only. No real payment taken.');return}
+ if(data.verified){history.replaceState(null,'',location.pathname);$('plans').hidden=true;$('clock').textContent='Sandbox payment verified';message('Test access active. Keep your private code to sign in again on another device. No real payment taken.');return}
  deadline=start+data.remaining
  tick()
  }catch{message('Couldn’t connect to Pro. Please reload and try again.')}
@@ -111,6 +111,6 @@ $('leave').onclick=()=>{if(confirm('Have you saved your private code? You’ll n
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('private').value);$('copy').textContent='Copied ✓'}catch{$('private').select();message('Select Copy to save your code.')}}
 document.addEventListener('visibilitychange',tick)
 window.addEventListener('pageshow',tick)
-window.addEventListener('storage',e=>{if(e.key===key&&deadline&&e.newValue!==$('private').value.replaceAll('-',''))location.reload()})
+window.addEventListener('storage',e=>{if(e.key===key&&!$('studio').hidden&&e.newValue!==$('private').value.replaceAll('-',''))location.reload()})
 if(get())openTrial(get())
 </script></html>
