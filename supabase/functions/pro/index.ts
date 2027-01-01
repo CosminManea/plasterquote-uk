@@ -8,6 +8,26 @@ const home=origin+'/pro/'
 const db=createClient(env('SUPABASE_URL'),env('SUPABASE_SERVICE_ROLE_KEY'),{auth:{persistSession:false,autoRefreshToken:false}})
 const headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'authorization, apikey, content-type','Access-Control-Allow-Methods':'POST, OPTIONS','Cache-Control':'no-store'}
 const reply=(data:unknown,status=200)=>Response.json(data,{headers,status})
+async function testCheckout(uid:string,plan:string){
+ const prices=new Map([['monthly',env('MONTHLY_PRICE')],['annual',env('ANNUAL_PRICE')],['purchase',env('PURCHASE_PRICE')]])
+ const expected=new Map([['monthly',999],['annual',9900],['purchase',19900]])
+ const secret=env('STRIPE_TEST_SECRET')
+ const id=prices.get(plan)
+ if(!expected.has(plan))return reply({},400)
+ if(!secret.startsWith('sk_test_')||!id?.startsWith('price_'))return reply({error:'Test checkout is not configured'},503)
+ const stripe=new Stripe(secret,{httpClient:Stripe.createFetchHttpClient()})
+ const price=await stripe.prices.retrieve(id)
+ const interval=plan==='monthly'?'month':'year'
+ const valid=plan==='purchase'?price.type==='one_time':price.recurring?.interval===interval&&price.recurring.interval_count===1&&price.recurring.usage_type==='licensed'
+ if(price.livemode||!price.active||price.currency!=='gbp'||price.unit_amount!==expected.get(plan)||!valid)return reply({error:'Check sandbox price settings'},409)
+ const session=await stripe.checkout.sessions.create({
+  mode:plan==='purchase'?'payment':'subscription',client_reference_id:uid,
+  metadata:{plan,source:'pro_trial_sandbox'},payment_method_types:['card'],
+  line_items:[{price:id,quantity:1}],success_url:home+'?sandbox=returned',cancel_url:home+'?sandbox=cancelled'
+ },{idempotencyKey:'pq-test-'+uid+'-'+id+'-'+Math.floor(Date.now()/1800000)})
+ if(session.livemode||!session.url||new URL(session.url).origin!=='https://checkout.stripe.com')return reply({},503)
+ return reply({url:session.url})
+}
 Deno.serve(async req=>{
  if(req.method==='OPTIONS')return new Response(null,{headers})
  if(req.method!=='POST')return reply({},405)
@@ -17,8 +37,9 @@ Deno.serve(async req=>{
  if(req.headers.get('origin')!==origin)return reply({},403)
  const trials=()=>db.from('pro_trial_codes')
  const fresh=requested==='start'
- if(!fresh&&requested!=='open')return reply({},400)
- const code=fresh?crypto.randomUUID().replaceAll('-','').toUpperCase():(await req.json()).code
+ if(!fresh&&requested!=='open'&&requested!=='checkout')return reply({},400)
+ const body=fresh?{}:await req.json()
+ const code=fresh?crypto.randomUUID().replaceAll('-','').toUpperCase():body.code
  if(typeof code!=='string'||!/^[A-F0-9]{32}$/.test(code))return reply({},400)
  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(code))
  const code_hash=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')
@@ -31,6 +52,7 @@ Deno.serve(async req=>{
  const {data,error}=await query.maybeSingle()
  if(error)throw error
  if(!data)return reply({},404)
+ if(requested==='checkout')return await testCheckout(data.id,body.plan)
  const state=access(data.started_at,Date.now())
  return reply({...state,code:fresh?code:undefined,html:state.mode==='trial'?studio.replace('ACCOUNT_SCOPE',data.id):undefined})
  }
