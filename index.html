@@ -376,7 +376,7 @@ Print / Save Estimate as PDF
 </footer>
 
 <script src="postcode-pricing.js?v=skim1"></script>
-<script src="quote-request.js?v=skim1"></script>
+<script src="quote-request.js?v=doors2"></script>
 <script>
 
 function updateLocalContractor(show) {
@@ -457,21 +457,10 @@ function addRoom() {
       Ceiling
     </label>
 
-    <label>Doors to deduct
-      <input class="doors" type="number"
-      min="0" max="100" step="1" value="0" required>
+    <label>Door area to deduct (m²)
+      <input class="doors" type="number" min="0" step="0.01" value="0" required>
     </label>
-
-    <label>Windows to deduct
-      <input class="windows" type="number"
-      min="0" max="100" step="1" value="0" required>
-    </label>
-
-    <p class="note">
-      Estimated deductions: 1.8 m² per door
-      and 1.5 m² per window.
-      Only count openings on selected walls.
-    </p>
+    <p class="note">Enter the total door area on selected walls. For example, 0.9 m × 2 m = 1.8 m².</p>
   `;
 
   room.querySelector(".remove")
@@ -536,8 +525,8 @@ document.getElementById("calculator")
     const w = Number(get(".width").value);
     const h = Number(get(".height").value);
 
-    const doors = Number(get(".doors").value);
-    const windows = Number(get(".windows").value);
+    if (!get(".doors").validity.valid) return false;
+    const deductions = Number(get(".doors").value);
 
     let walls = 0;
 
@@ -546,11 +535,10 @@ document.getElementById("calculator")
     if (get(".wall3").checked) walls += w * h;
     if (get(".wall4").checked) walls += w * h;
 
-    const deductions = doors * 1.8 + windows * 1.5;
 
     if (deductions > walls + 0.000001) {
       error.textContent =
-      name + ": Door and window deductions exceed the selected wall area.";
+      name + ": Door area exceeds the selected wall area.";
       return;
     }
 
