@@ -27,6 +27,7 @@ async function testCheckout(uid:string,plan:string){
   line_items:[{price:id,quantity:1}],success_url:home+'?sandbox=returned&session_id={CHECKOUT_SESSION_ID}',cancel_url:home+'?sandbox=cancelled'
  },{idempotencyKey:'pq-test-'+uid+'-'+id+'-'+Math.floor(Date.now()/1800000)})
  if(session.livemode||!session.url||new URL(session.url).origin!=='https://checkout.stripe.com')return reply({},503)
+ await remember(uid,session.id)
  return reply({url:session.url})
 }
 async function verify(uid:string,id:string){
@@ -44,6 +45,22 @@ async function verify(uid:string,id:string){
  }
  const sub=s.subscription
  return !!(s.mode==='subscription'&&sub&&typeof sub!=='string'&&sub.status==='active'&&sub.items.data.some(i=>i.price.id===prices.get(plan)))
+}
+async function remember(uid:string,id:string){
+ const {error}=await db.from('pro_sandbox_sessions').upsert({trial_id:uid,session_id:id},{onConflict:'session_id',ignoreDuplicates:true})
+ if(error)throw error
+}
+async function paidAccess(uid:string,returned?:string){
+ const {data,error}=await db.from('pro_sandbox_sessions').select('session_id').eq('trial_id',uid).order('created_at',{ascending:false}).limit(5)
+ if(error)throw error
+ for(const row of data){
+ if(await verify(uid,row.session_id))return true
+ }
+ if(returned&&!data.some(row=>row.session_id===returned)&&await verify(uid,returned)){
+ await remember(uid,returned)
+ return true
+ }
+ return false
 }
 Deno.serve(async req=>{
  if(req.method==='OPTIONS')return new Response(null,{headers})
@@ -70,8 +87,8 @@ Deno.serve(async req=>{
  const {data,error}=await query.maybeSingle()
  if(error)throw error
  if(!data)return reply({},404)
- if(requested==='checkout')return await testCheckout(data.id,body.plan)
- const verified=!fresh&&body.session_id?await verify(data.id,body.session_id):false
+ const verified=!fresh&&await paidAccess(data.id,requested==='open'?body.session_id:undefined)
+ if(requested==='checkout')return verified?reply({error:'Already paid'},409):await testCheckout(data.id,body.plan)
  const state=access(data.started_at,Date.now(),verified)
  
  return reply({...state,code:fresh?code:undefined,verified,html:state.mode!=='expired'?studio.replace('ACCOUNT_SCOPE',data.id):undefined})
