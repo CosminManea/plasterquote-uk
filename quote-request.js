@@ -83,7 +83,7 @@
         .filter(key => room.querySelector("." + key)?.checked)
         .map(key => key === "ceiling" ? "Ceiling" : "Wall " + key.slice(-1));
       return name + ": " + dimensions + "; " + surfaces.join(", ") +
-        "; door deductions: " + value(".doors") + "; window deductions: " + value(".windows");
+        "; door area deducted: " + value(".doors") + " m²";
     }).join("\n");
   }
 
