@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id)
-const base='SUPABASE_PROJECT_URL',key='SUPABASE_PUBLISHABLE_KEY'
+const base='https://bleqoqezqxffcydpiojp.supabase.co',key='sb_publishable_URJ1Fh9JB55f0YG3BCMn5Q_QjUq3Xdx'
 let token=sessionStorage.getItem('pq-token'),timer,epoch=0
 const message=t=>$('notice').textContent=t
 const hide=()=>{$('frame').hidden=true;$('frame').removeAttribute('srcdoc');clearTimeout(timer)}
