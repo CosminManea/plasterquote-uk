@@ -417,7 +417,7 @@ Print / Save Estimate as PDF
 </footer>
 
 <script src="postcode-pricing.js?v=skim1"></script>
-<script src="quote-request.js?v=skim1"></script>
+<script src="quote-request.js?v=doors2"></script>
 <script>
 
 function updateLocalContractor(show) {
@@ -478,7 +478,7 @@ ${surfaceOptions(type)}
 </label>
 
 ${type!=="ceiling" ? `
-<label>Door and window area to deduct (m²)
+<label>Door area to deduct (m²)
 <input class="deduction" type="number"
 min="0" step="0.01" value="0" required>
 </label>` : ""}
@@ -731,7 +731,7 @@ return false;
 }
 
 if(deduction>gross){
-error.textContent=name+": deductions exceed surface area.";
+error.textContent=name+": door area exceeds wall area.";
 return false;
 }
 
