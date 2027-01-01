@@ -6,8 +6,8 @@
 .intro{max-width:1220px;margin:28px auto 0;padding:0 16px}.intro small{color:#77521b}.intro p{max-width:730px}.home{color:white;background:none;border:0;font-weight:400;padding-left:0;margin-right:18px}.line span:last-child{white-space:nowrap}aside{align-self:start;margin:0}main>*{min-width:0}input:invalid:placeholder-shown{border-color:#ced2c9}input[type=file]{font-size:13px}header button{font-size:14px}
 @media print{.intro{display:none}}
 </style>
-<header><div><a class="home" href="/">← PlasterQuote UK</a><b>PlasterQuote <em>PRO</em></b></div><div><button id="save">Save settings</button><button class="primary" id="download">Export customer calculator ↓</button></div></header>
-<div class="intro"><small>FREE BETA &nbsp; / &nbsp; FOR PLASTERERS</small><h1>Build your branded calculator</h1><p>Enter your business details, set your rates and test a sample room. Export an HTML file to use on your website. No account or payment required.</p></div>
+<header><div><a class="home" href="/">← PlasterQuote UK</a><b>PlasterQuote <em>PRO</em></b></div><div><button id="save">Save settings</button></div></header>
+<div class="intro"><small>FREE BETA &nbsp; / &nbsp; FOR PLASTERERS</small><h1>Build your branded calculator</h1><p>Enter your business details, set your rates and test a sample room. This preview has no standalone download.</p></div>
 <main><aside><small style="color:#795619">01 / BUSINESS SETTINGS</small><h2>Make it yours</h2><p id="status" class="muted" role="status">Prices are examples. Changes appear in the preview.</p>
 <form id="settings"><details open><summary>Brand & contact</summary>
 <label>Business name<input name="brand" placeholder="Your business name" required maxlength="65"></label>
@@ -16,8 +16,8 @@
 <label>Accent colour<input name="colour" type="color"></label>
 <label>Logo · PNG or JPEG up to 1 MB<input id="logo" type="file" accept="image/png,image/jpeg"></label><button type="button" id="clear">Remove logo</button></details>
 <div id="rates"></div></form>
-<p class="muted">Save settings stores your business details and rates in this browser only. Room measurements are temporary. Export a fresh copy after changing prices. Only share the exported calculator. Its rates and business contact details are public.</p><button id="erase">Clear saved settings</button>
-<p class="muted">Downloads keep working if the beta ends. Check your rates before sharing. Enquiries open the customer’s email app or WhatsApp.</p></aside>
+<p class="muted">Save settings stores your business details and rates in this browser only. Room measurements are temporary.</p><button id="erase">Clear saved settings</button>
+<p class="muted">Check your rates before sharing. Enquiries open the customer’s email app or WhatsApp.</p></aside>
 <div><p class="preview muted">02 / CUSTOMER PREVIEW · Try a sample room below</p><article></article></div></main>
 <script>
 function price(c,rooms,zone){
@@ -152,15 +152,6 @@ function valid(){
 }
 $('#save').onclick=()=>{
  if(!valid())return
- try{localStorage.setItem(key,JSON.stringify(c));statusBox.textContent='Saved in this browser on this device.'}catch{statusBox.textContent='Browser storage unavailable. Export your calculator before closing.'}
-}
-function build(config,css){
- return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Project estimate</title><style>'+css+'</style><article></article><script>const business='+JSON.stringify(config).replaceAll('<','\\u003c')+';document.title=business.brand+" | Estimate";('+customer.toString()+')(business,'+price.toString()+');<\/script></html>'
-}
-$('#download').onclick=()=>{
- if(!valid())return
- const url=URL.createObjectURL(new Blob([build(c,$('style').textContent)],{type:'text/html'}))
- const link=document.createElement('a');link.href=url;link.download='Customer-Calculator.html';link.click();setTimeout(()=>URL.revokeObjectURL(url),30000)
- statusBox.textContent='Export requested · Open Customer-Calculator.html to test it.'
+ try{localStorage.setItem(key,JSON.stringify(c));statusBox.textContent='Saved in this browser on this device.'}catch{statusBox.textContent='Browser storage unavailable. Changes will be lost when you close the page.'}
 }
 </script></html>
