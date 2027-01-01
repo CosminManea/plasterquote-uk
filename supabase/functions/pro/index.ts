@@ -9,7 +9,7 @@ const db=createClient(env('SUPABASE_URL'),env('SUPABASE_SERVICE_ROLE_KEY'),{auth
 const headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'authorization, apikey, content-type','Access-Control-Allow-Methods':'POST, OPTIONS','Cache-Control':'no-store'}
 const reply=(data:unknown,status=200)=>Response.json(data,{headers,status})
 async function testCheckout(uid:string,plan:string){
- const prices=new Map([['monthly',env('MONTHLY_PRICE')],['annual',env('ANNUAL_PRICE')],['purchase',env('PURCHASE_PRICE')]])
+ const prices=new Map([['monthly',env('MONTHLY_PRICE')||'price_1Ut81SJN0nNSZ7CnPcweq0cC'],['annual',env('ANNUAL_PRICE')||'price_1Ut81VJN0nNSZ7CnLDhndnGq'],['purchase',env('PURCHASE_PRICE')||'price_1Ut81PJN0nNSZ7CnieD1D0t4']])
  const expected=new Map([['monthly',999],['annual',9900],['purchase',19900]])
  const secret=env('STRIPE_TEST_SECRET')
  const id=prices.get(plan)
@@ -67,7 +67,7 @@ Deno.serve(async req=>{
  const read=async()=>{const {data,error}=await table().select('*').eq('user_id',uid).single();if(error)throw error;return data}
  const account=await read()
  const {action,plan}=await req.json()
- const ids=new Map([['monthly',env('MONTHLY_PRICE')],['annual',env('ANNUAL_PRICE')],['purchase',env('PURCHASE_PRICE')]])
+ const ids=new Map([['monthly',env('MONTHLY_PRICE')||'price_1Ut81SJN0nNSZ7CnPcweq0cC'],['annual',env('ANNUAL_PRICE')||'price_1Ut81VJN0nNSZ7CnLDhndnGq'],['purchase',env('PURCHASE_PRICE')||'price_1Ut81PJN0nNSZ7CnieD1D0t4']])
  const secret=env('STRIPE_TEST_SECRET')
  const stripe=secret.startsWith('sk_test_')&&[...ids.values()].every(x=>x.startsWith('price_'))?new Stripe(secret,{httpClient:Stripe.createFetchHttpClient()}):null
  let customer=account.stripe_customer
