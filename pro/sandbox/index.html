@@ -1,8 +1,9 @@
 <!doctype html><html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>PlasterQuote Pro | 7-day free trial</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#17201e;background:#f4f4ef;font:16px/1.5 system-ui}header{background:#17201e;color:white;padding:14px 5%;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}a{color:inherit;text-decoration:none;font-weight:750;font-size:20px}b{color:#edc373}main{max-width:540px;margin:5vh auto;padding:clamp(20px,5vw,38px);background:white;border-radius:20px;border:1px solid #dbdfd8}h1{font-size:clamp(28px,5vw,39px);letter-spacing:-1px;line-height:1.12;margin:12px 0}small{font-weight:750;letter-spacing:1.4px;color:#755010}button,input{font:inherit;border-radius:10px;padding:12px;border:1px solid #c1c7bd}button{background:#edc373;color:#17201e;font-weight:700;cursor:pointer;border:none}button:disabled{opacity:.6}main button,input{display:block;width:100%;margin:10px 0}form{border-top:1px solid #ddd;margin-top:22px;padding-top:20px}label,summary{font-weight:700;cursor:pointer}form button,header button{background:#253432;color:white}header button{padding:7px 12px;border:1px solid #68726d}p{color:#49544f}.note,#clock{font-size:14px}#notice:not(:empty),details{padding:12px 5%;background:#fff3da}#private{max-width:460px;font:16px monospace}iframe{width:100%;border:none;height:calc(100dvh - 80px);display:block;background:#f4f4ef}body:has(iframe:not([hidden])){display:flex;flex-direction:column;min-height:100dvh}iframe:not([hidden]){min-height:85dvh}[hidden]{display:none!important}
+#manage{display:inline-block;font-size:14px;letter-spacing:0;font-weight:700;border-radius:9px;padding:10px 14px;background:#edc373;color:#17201e;text-decoration:none}#manage:hover{text-decoration:underline}#manage:focus-visible{outline:3px solid white;outline-offset:3px}
 </style>
-<header><a href="/">PlasterQuote <b>PRO</b></a><span id="clock"></span><button id="leave" hidden>Sign out</button></header>
+<header><a href="/">PlasterQuote <b>PRO</b></a><span id="clock"></span><a id="manage" href="https://billing.stripe.com/p/login/test_8x2cN64wMg6t2sc5lf8so00" target="_blank" rel="noopener noreferrer" title="Open Stripe test billing in a new tab">Manage Subscription ↗</a><button id="leave" hidden>Sign out</button></header>
 <div id="notice" role="status"></div>
 <main id="gate"><small>STRIPE SANDBOX · TEST ONLY</small><h1>Try Pro free for 7 days</h1>
 <p>Put your logo and rates on the Basic and Advanced calculators. Set postcode prices and print or save estimates as PDFs.</p>
@@ -12,7 +13,7 @@
 <p class="note">Use a private device. This browser remembers your code until sign-out or expiry. Business settings stay in this browser only. Room measurements are temporary.</p></main>
 <details id="access" hidden><summary>My private trial code</summary><label for="private">Save this code to reopen your trial</label><input id="private" readonly><button id="copy">Copy code</button>
 <span class="note"> Keep it private. We can’t recover lost codes. Use Save settings inside Pro to keep your rates on this device.</span></details>
-<main id="expired" hidden><small>PLASTERQUOTE PRO</small><h1>Your free trial has ended</h1><p>You haven’t been charged. Only test checkout is available.</p><a href="/">Use the free calculator →</a></main>
+<main id="expired" hidden><small>PLASTERQUOTE PRO</small><h1>Your free trial has ended</h1><p>You haven’t been charged. Only test checkout is available. Existing subscribers can use Manage Subscription with their checkout email.</p><a href="/">Use the free calculator →</a></main>
 <main id="plans" hidden><small>STRIPE SANDBOX · TEST CARDS ONLY</small><h1>Test a Pro plan</h1><p>No real charges. This test won’t change your trial or grant paid access.</p>
 <button data-plan="monthly">£9.99 per month</button>
 <button data-plan="annual">£99 per year</button>
@@ -99,7 +100,7 @@ async function openTrial(code){
  $('studio').srcdoc=data.html
  $('studio').hidden=false
  message('')
- if(data.verified){history.replaceState(null,'',location.pathname);$('plans').hidden=true;$('clock').textContent='Sandbox payment verified';message('Test access active. Keep your private code to sign in again on another device. No real payment taken.');return}
+ if(data.verified){history.replaceState(null,'',location.pathname);$('plans').hidden=true;$('clock').textContent='Sandbox payment verified';message('Test access active. To manage a subscription, sign in to Stripe with your checkout email. No real payment taken.');return}
  deadline=start+data.remaining
  tick()
  }catch{message('Couldn’t connect to Pro. Please reload and try again.')}
