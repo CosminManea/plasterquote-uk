@@ -231,6 +231,10 @@ header,.hero,form,footer,#printButton{display:none!important}
 body{background:white}
 .card{border:0}
 }
+[hidden]{display:none!important}
+.surface .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr))}
+.surface select{max-width:100%}
+.addWall{margin:14px 0}
 </style>
 <meta name="theme-color" content="#151513">
 <link rel="icon" type="image/png" href="brand-mark.png">
@@ -479,17 +483,28 @@ ${type!=="ceiling" ? `
 min="0" step="0.01" value="0" required>
 </label>` : ""}
 
-<label class="check">
-<input class="plaster" type="checkbox">
-Remove existing plaster or render (+£4/m²)
-</label>
 
+<div class="grid">
 ${type!=="exterior" ? `
-<label class="check">
-<input class="paper" type="checkbox">
-Remove wallpaper (+£4/m²)
+<label class="finishLabel">Surface to skim
+<select class="finish">
+<option value="board">Plasterboard (no extra cost)</option>
+<option value="paint">Old paint · PVA +£2/m²</option>
+<option value="paper">Wallpaper · strip &amp; PVA +£6/m²</option>
+</select></label>` : ""}
+${type==="wall" ? `
+<label>Preparation
+<select class="prep">
+<option value="">None</option>
+<option>Level with bonding (+£2/m²)</option>
+<option>Fill holes with bonding (+£2/m²)</option>
+<option>Patch with plasterboard (+£2/m²)</option>
+</select></label>` : ""}
+${type!=="ceiling" ? `
+<label>Corner angle beads (£3 each)
+<input class="beads" type="number" min="0" step="1" value="0" inputmode="numeric">
 </label>` : ""}
-
+</div>
 <p class="note surfaceArea"></p>
 
 </div>`;
@@ -541,6 +556,10 @@ value="2.4" required>
 
 ${exterior ? surfaceHTML("exterior","Exterior wall","exterior") : `
 
+<label>Room access
+<select class="access"><option>Empty</option><option>Furniture</option></select>
+</label>
+<p class="note">Count each corner once, on one wall only. Preparation is charged on that wall’s net area.</p>
 <p class="note">
 Tap a wall or ceiling to include or exclude it.
 </p>
@@ -568,11 +587,31 @@ ${surfaceHTML("wall1","Wall 1 — Length side","wall")}
 ${surfaceHTML("wall2","Wall 2 — Length side","wall")}
 ${surfaceHTML("wall3","Wall 3 — Width side","wall")}
 ${surfaceHTML("wall4","Wall 4 — Width side","wall")}
+<div class="extraWalls"></div>
+<button type="button" class="secondary addWall">+ Add wall</button>
 ${surfaceHTML("ceiling","Ceiling","ceiling")}
 
 `}
 
 `;
+
+let wallNumber=4;
+room.querySelector(".addWall")?.addEventListener("click",()=>{
+const number=++wallNumber;
+const container=room.querySelector(".extraWalls");
+container.insertAdjacentHTML("beforeend",surfaceHTML("wall"+number,"Wall "+number,"wall"));
+const wall=container.lastElementChild;
+wall.querySelector("strong").insertAdjacentHTML("afterend",`
+<button type="button" class="remove deleteWall">Remove wall</button>
+<div class="grid">
+<label>Wall length (m)<input class="extraLength" type="number" min="0.1" max="100" step="0.01" required></label>
+<label>Wall height (m)<input class="extraHeight" type="number" min="0.1" max="20" step="0.01" required></label>
+</div>`);
+wall.querySelector(".extraHeight").value=room.querySelector(".height").value;
+wall.querySelector(".deleteWall").onclick=()=>{wall.remove();calculate();};
+wall.querySelector(".extraLength").focus();
+calculate();
+});
 
 room.querySelectorAll("[data-target]").forEach(button=>{
 
@@ -620,6 +659,11 @@ const error=document.getElementById("error");
 const breakdown=document.getElementById("breakdown");
 const printButton=document.getElementById("printButton");
 
+for(const panel of rooms.querySelectorAll(".surface")){
+panel.querySelector(".surfaceArea").textContent="";
+const label=panel.querySelector(".finishLabel");
+if(label) label.hidden=panel.querySelector(".service").value!=="skim";
+}
 error.textContent="";
 quoteRequest.clear();
   updateLocalContractor(false);
@@ -665,12 +709,16 @@ if(surface.hidden)continue;
 const key=surface.dataset.key;
 const type=surface.dataset.type;
 
+if(surface.querySelector("input:invalid"))return false;
+const wallHeight=Number(surface.querySelector(".extraHeight")?.value??h);
 let gross=0;
 
 if(key==="wall1"||key==="wall2"||key==="exterior"){
 gross=l*h;
 }else if(key==="wall3"||key==="wall4"){
 gross=w*h;
+}else if(type==="wall"){
+gross=Number(surface.querySelector(".extraLength").value)*wallHeight;
 }else{
 gross=l*w;
 }
@@ -695,18 +743,18 @@ surface.querySelector(".surfaceArea").textContent=
 if(area===0)continue;
 
 const service=surface.querySelector(".service").value;
-const plaster=surface.querySelector(".plaster").checked;
-const paper=surface.querySelector(".paper")?.checked||false;
-
+const finish=service==="skim"?surface.querySelector(".finish").value:null;
+const prep=surface.querySelector(".prep")?.value;
+const beads=Number(surface.querySelector(".beads")?.value||0);
+const access=room.querySelector(".access")?.value;
 items.push({
 name,
 title:surface.querySelector("strong").textContent,
 type,
 service,
 area,
-highRoom:!exterior&&h>3,
-plaster,
-paper
+highRoom:!exterior&&wallHeight>3,
+finish,prep,beads,access
 });
 
 }
@@ -748,8 +796,12 @@ const multiplier=isSkim(item)?skimPricing.multiplier:pricing.multiplier;
 const low=item.area*lowRate*multiplier;
 const high=item.area*highRate*multiplier;
 
-const extra=item.area*4*
-(Number(item.plaster)+Number(item.paper));
+const charges=[];
+if(item.finish==="paint")charges.push(["Old paint · PVA",2*item.area]);
+if(item.finish==="paper")charges.push(["Wallpaper removal and PVA",6*item.area]);
+if(item.prep)charges.push([item.prep,2*item.area]);
+if(item.beads)charges.push(["Angle beads × "+item.beads,3*item.beads]);
+const extra=charges.reduce((sum,charge)=>sum+charge[1],0);
 
 const surchargeLow=item.highRoom?low*0.1:0;
 const surchargeHigh=item.highRoom?high*0.1:0;
@@ -773,11 +825,13 @@ detail.textContent=rate.name+" | "+item.area.toFixed(2)+" m²";
 const price=document.createElement("div");
 price.textContent=range(low,high);
 
+if(item.access)detail.textContent+=" | Access: "+item.access;
+if(item.finish==="board")detail.textContent+=" | Plasterboard";
 line.append(title,detail,price);
 
-if(extra>0){
+for(const [description,amount] of charges){
 const text=document.createElement("div");
-text.textContent="Removal work: "+money(extra);
+text.textContent=description+": "+money(amount);
 line.append(text);
 }
 
@@ -790,7 +844,7 @@ line.append(text);
 
 breakdown.append(line);
 
-if(item.service==="artex"||item.plaster||item.paper){
+if(item.service==="artex"||item.finish==="paper"){
 document.getElementById("asbestos").hidden=false;
 }
 
@@ -821,7 +875,7 @@ adjustments.push("10% height surcharge included.");
 }
 
 if(extras>0){
-adjustments.push("Removal work included at the fixed £4/m² rate: "+money(extras)+".");
+adjustments.push("Total extras included: "+money(extras)+".");
 }
 
 document.getElementById("adjustments").textContent=
@@ -868,4 +922,3 @@ addRoom();
 
 </body>
 </html>
-
