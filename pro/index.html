@@ -5,7 +5,7 @@
 <header><a href="/">PlasterQuote <b>PRO</b></a><span id="clock"></span><button id="leave" hidden>Sign out</button></header>
 <div id="notice" role="status"></div>
 <main id="gate"><small>FOR PLASTERERS</small><h1>Try Pro free for 7 days</h1>
-<p>Put your logo and rates on the Basic and Advanced calculators. Set postcode prices and print or save estimates as PDFs.</p>
+<p>Put your logo and rates on the Basic and Advanced calculators. Publish a customer link, embed it on your website and receive enquiries by email or WhatsApp.</p>
 <button id="start">Start my 7-day free trial</button>
 <p class="note">No email, card or automatic charge. Your seven days start when you press the button. Save the private code we give you to return.</p>
 <form id="resume"><label for="code">Already started? Enter your trial code</label><input id="code" type="password" autocomplete="off" required placeholder="Paste your private code"><button>Open my trial</button></form>
@@ -68,7 +68,16 @@ async function openTrial(code){
  $('code').value=''
  $('gate').hidden=true
  $('leave').hidden=false
- $('studio').srcdoc=data.html
+ $('studio').srcdoc=data.html.replace('</scr'+'ipt>',`
+ window.calculatorSettings=()=>valid()?{...c,brand:c.brand.trim(),phone:c.phone.replaceAll(' ','')}:null
+ window.loadCalculator=config=>{
+ Object.assign(c,config)
+ for(const f of form.elements)if(f.name){f.setCustomValidity('');f.value=c[f.name]}
+ $('#logo').value=''
+ refresh()
+ statusBox.textContent='Online settings loaded · Save settings to keep them on this device.'
+ }
+ </scr`+'ipt>')
  $('studio').hidden=false
  message('')
  deadline=start+data.remaining
@@ -206,6 +215,63 @@ $('studio').addEventListener('load',()=>{
  const scope=$('studio').srcdoc.match(/plasterquote\.studio\.v1\.'\+'([\w-]+)'/)?.[1]
  let db,device=[]
  const trialCode=$('private').value.replaceAll('-','')
+ const publisher=doc.createElement('section')
+ publisher.className='edit'
+ publisher.style.overflowWrap='anywhere'
+ publisher.innerHTML=`<small style="color:#725216">CUSTOMER ACCESS</small><h2>Your public calculator</h2>
+ <p>Publish your business name, logo, email, WhatsApp number and rates for anyone with the link. Your saved quotes and trial code stay private.</p>
+ <p class="muted">Customers send enquiries from their own WhatsApp or email app. The link and website embed stop working when you pause them or your trial ends.</p>
+ <p role="status">Checking publication…</p>
+ <button class="primary" type="button" disabled>Publish calculator</button>
+ <button type="button" hidden>Load online settings</button>
+ <button type="button" hidden>Pause calculator</button>
+ <div hidden><label>Customer link<input readonly></label><button type="button">Copy link</button><a target="_blank" rel="noopener">Open calculator ↗</a>
+ <details><summary>Add to your website</summary><p>Paste this into a custom HTML block on your website.</p><textarea readonly aria-label="Embed code" rows="6" style="width:100%"></textarea><button type="button">Copy embed code</button></details></div>`
+ doc.querySelector('aside').append(publisher)
+ const [publish,restore,pause,copyLink,copyEmbed]=publisher.querySelectorAll('button')
+ const link=publisher.querySelector('input'),embed=publisher.querySelector('textarea'),note=publisher.querySelector('[role=status]')
+ let online={}
+ function showPublication(data){
+ online=data
+ publish.textContent=data.published?'Update live calculator':data.slug?'Republish calculator':'Publish calculator'
+ pause.hidden=publisher.querySelector('div').hidden=!data.published
+ restore.hidden=!data.slug
+ if(data.published){
+ link.value='https://plasterquote.co.uk/quote/?business='+data.slug
+ publisher.querySelector('a').href=link.value
+ embed.value='<iframe title="Plastering cost calculator" src="'+link.value+'" width="100%" height="940" style="border:0" loading="lazy"></iframe>'
+ }
+ note.textContent=data.published?'Live. Load online settings before editing on a new device. Local changes only go live when you update.':data.slug?'Paused. Republish to use the same link.':'Private. Check your settings and prices before publishing.'
+ }
+ async function manage(op,config){
+ publish.disabled=restore.disabled=pause.disabled=true
+ note.textContent='Connecting…'
+ try{
+ const res=await fetch('https://bleqoqezqxffcydpiojp.supabase.co/functions/v1/pro-calculator',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,config,code:trialCode,revision:online.revision||null}),signal:AbortSignal.timeout(30000)})
+ if(!res.ok)throw Error(String(res.status))
+ showPublication(await res.json())
+ }catch(e){
+ note.textContent=e.message==='409'?'The online version changed. Reload Pro before editing.':e.message==='400'?'Check your email, number, rates and PNG or JPEG logo.':'Could not confirm the online version. Reload Pro to try again.'
+ }finally{publish.disabled=restore.disabled=pause.disabled=false}
+ }
+ publish.onclick=()=>{
+ const config=doc.defaultView.calculatorSettings()
+ if(!config)return
+ const action=online.slug?'Replace the online settings using this device’s rates and branding':'Publish your rates and branding'
+ if(confirm(action+'? Customers will see '+config.brand+', '+config.email+' and '+config.phone+'.'))manage('publish',config)
+ }
+ restore.onclick=()=>{
+ if(confirm('Replace the current preview with your online settings? Use Save settings to keep them on this device.')){
+ doc.defaultView.loadCalculator(online.config)
+ note.textContent='Online settings loaded. Check the preview before updating.'
+ }
+ }
+ pause.onclick=()=>{if(confirm('Take the calculator offline everywhere, including embedded copies?'))manage('pause')}
+ for(const [button,field] of [[copyLink,link],[copyEmbed,embed]])button.onclick=async()=>{
+ try{await navigator.clipboard.writeText(field.value);note.textContent='Copied.'}
+ catch{field.focus();field.select();note.textContent='Choose Copy on your device.'}
+ }
+ manage('mine')
  const sync=doc.createElement('button')
  sync.type='button';sync.textContent='Refresh cloud quotations'
  const info=doc.createElement('p');info.setAttribute('role','status')
