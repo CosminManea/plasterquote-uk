@@ -49,9 +49,9 @@ main p{font-size:15px}main .note{font-size:14px}
 <p>Put your logo and rates on the Basic and Advanced calculators. Publish a customer link, embed it on your website and receive enquiries by email or WhatsApp.</p>
 <button id="start">Start my 7-day free trial</button>
 <p class="note">No email, card or automatic charge. Your seven days start when you press the button. Save the private code we give you to return.</p>
-<form id="resume"><label for="code">Already started? Enter your trial code</label><input autocapitalize="none" spellcheck="false" id="code" type="password" autocomplete="off" required placeholder="Paste your private code"><button>Open my trial</button></form>
+<form id="resume"><label for="code">Enter your trial or invitation code</label><input autocapitalize="none" spellcheck="false" id="code" type="password" autocomplete="off" required placeholder="Paste your private code"><button>Open Pro</button></form>
 <p class="note">Use a private device. This browser remembers your code until sign-out or expiry. Save settings links your business profile to your trial code. Anyone with your code can access your quotations and invoices. Room measurements are temporary.</p></main>
-<details id="access" hidden><summary>My private trial code</summary><label for="private">Save this code to reopen your trial</label><input id="private" readonly><button id="copy">Copy code</button>
+<details id="access" hidden><summary>My private access code</summary><label for="private">Save this code to reopen Pro</label><input id="private" readonly><button id="copy">Copy code</button>
 <span class="note"> Keep it private. We can’t recover lost codes. Use Save settings inside Pro to restore your business profile on any device.</span></details>
 <main id="expired" hidden><small>PLASTERQUOTE PRO</small><h1>Your free trial has ended</h1><p>Stripe test mode only. No real charges. Use test card details only. Keep your private code to return on any device.</p>
 <div id="plans" style="display:grid;gap:10px">
@@ -143,7 +143,7 @@ async function openTrial(code){
  if(!response.ok)throw Error()
  const data=await response.json()
  if(data.mode==='expired')return expire(code)
- if((data.mode!=='trial'&&!(data.mode==='test'&&data.verified))||!data.html||!Number.isFinite(data.remaining)||!(code||data.code))throw Error()
+ if((!['trial','owner','complimentary'].includes(data.mode)&&!(data.mode==='test'&&data.verified))||!data.html||!Number.isFinite(data.remaining)||!(code||data.code))throw Error()
  const saved=code||data.code
  try{localStorage.setItem(key,saved)}catch{}
  $('private').value=saved.match(/.{4}/g).join('-')
@@ -166,6 +166,10 @@ async function openTrial(code){
  $('studio').hidden=false
  window.scrollTo(0,0)
  message('')
+ if(['owner','complimentary'].includes(data.mode)){
+ $('clock').textContent=data.mode==='owner'?'Owner · Lifetime access':'Complimentary · No expiry'
+ return
+ }
  if(data.verified){$('manage').hidden=!data.canManage;$('clock').textContent='Test payment verified · No real charge';return}
  deadline=start+data.remaining
  tick()
