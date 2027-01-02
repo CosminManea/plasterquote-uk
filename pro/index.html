@@ -12,7 +12,12 @@
 <p class="note">Use a private device. This browser remembers your code until sign-out or expiry. Save settings links your business profile to your trial code. Anyone with your code can access your cloud quotations. Room measurements are temporary.</p></main>
 <details id="access" hidden><summary>My private trial code</summary><label for="private">Save this code to reopen your trial</label><input id="private" readonly><button id="copy">Copy code</button>
 <span class="note"> Keep it private. We can’t recover lost codes. Use Save settings inside Pro to restore your business profile on any device.</span></details>
-<main id="expired" hidden><small>PLASTERQUOTE PRO</small><h1>Your free trial has ended</h1><p>You haven’t been charged. Paid plans aren’t available yet.</p><a href="/">Use the free calculator →</a></main>
+<main id="expired" hidden><small>PLASTERQUOTE PRO</small><h1>Your free trial has ended</h1><p>Stripe test mode only. No real charges. Use test card details only. Keep your private code to return on any device.</p>
+<div id="plans" style="display:grid;gap:10px">
+<button data-plan="monthly">£9.99 per month · Test</button>
+<button data-plan="annual">£99 per year · Test</button>
+<button data-plan="purchase">£199 one-off · Test</button></div>
+<p id="payment" role="status"></p><button id="reset">Use another code</button> <a href="/">Use the free calculator →</a></main>
 <iframe title="PlasterQuote Pro studio" id="studio" hidden></iframe>
 <script type="module">
 const $=id=>document.getElementById(id),key='pq.trial.code.v1',message=s=>$('notice').textContent=s
@@ -29,7 +34,27 @@ function closeStudio(){
  deadline=0
  clear()
 }
-function expire(){
+let expiredCode
+const result=new URLSearchParams(location.search).get('test')
+if(result)history.replaceState(null,'',location.pathname)
+$('reset').onclick=()=>{clear();location.reload()}
+for(const button of $('plans').querySelectorAll('button'))button.onclick=async()=>{
+ const note=$('payment')
+ try{
+ localStorage.setItem(key,expiredCode)
+ $('plans').inert=true
+ note.textContent='Opening Stripe test checkout…'
+ const r=await fetch('https://bleqoqezqxffcydpiojp.supabase.co/functions/v1/pro?trial=checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:expiredCode,plan:button.dataset.plan}),signal:AbortSignal.timeout(30000)})
+ if(r.status===409)return location.reload()
+ const {url}=await r.json()
+ if(!r.ok||new URL(url).origin!=='https://checkout.stripe.com')throw Error()
+ location.assign(url)
+ }catch{note.textContent='Unable to open test checkout. Allow browser storage and try again.';$('plans').inert=false}
+}
+window.addEventListener('pageshow',e=>{if(e.persisted&&expiredCode)location.reload()})
+function expire(code=get()||$('private').value.replaceAll('-','')){
+ expiredCode=code
+ $('payment').textContent=result==='cancelled'?'Checkout cancelled.':result==='returned'?'Payment not verified. Refresh to check again.':''
  closeStudio()
  message('')
  $('gate').hidden=true
@@ -58,8 +83,8 @@ async function openTrial(code){
  if(response.status===429)return message('Please wait a minute and try again.')
  if(!response.ok)throw Error()
  const data=await response.json()
- if(data.mode==='expired')return expire()
- if(data.mode!=='trial'||!data.html||!Number.isFinite(data.remaining)||!(code||data.code))throw Error()
+ if(data.mode==='expired')return expire(code)
+ if((data.mode!=='trial'&&!(data.mode==='test'&&data.verified))||!data.html||!Number.isFinite(data.remaining)||!(code||data.code))throw Error()
  const saved=code||data.code
  try{localStorage.setItem(key,saved)}catch{}
  $('private').value=saved.match(/.{4}/g).join('-')
@@ -80,6 +105,7 @@ async function openTrial(code){
  </scr`+'ipt>')
  $('studio').hidden=false
  message('')
+ if(data.verified){$('clock').textContent='Test payment verified · No real charge';return}
  deadline=start+data.remaining
  tick()
  }catch{message('Couldn’t connect to Pro. Please reload and try again.')}
@@ -91,7 +117,7 @@ $('leave').onclick=()=>{if(confirm('Have you saved your private code? You’ll n
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('private').value);$('copy').textContent='Copied ✓'}catch{$('private').select();message('Select Copy to save your code.')}}
 document.addEventListener('visibilitychange',tick)
 window.addEventListener('pageshow',tick)
-window.addEventListener('storage',e=>{if(e.key===key&&deadline&&e.newValue!==$('private').value.replaceAll('-',''))location.reload()})
+window.addEventListener('storage',e=>{if(e.key===key&&!$('studio').hidden&&e.newValue!==$('private').value.replaceAll('-',''))location.reload()})
 function estimatePDF(doc,root,client){
  const canvas=document.createElement('canvas')
  canvas.width=1240;canvas.height=1754
@@ -203,7 +229,7 @@ $('studio').addEventListener('load',()=>{
  const dashboard=doc.createElement('details')
  dashboard.className='edit'
  dashboard.style.overflowWrap='anywhere'
- dashboard.innerHTML='<summary>Saved quotations</summary><p class="muted">Cloud quotations are stored in Supabase. Use the same private trial code on another device and refresh to see changes. Local copies stay in this browser after sign-out. Download PDFs before your trial ends.</p><label>Find a customer<input type="search" autocomplete="off"></label><label>Job status<select><option>All</option><option>Pending</option><option>Accepted</option><option>Declined</option></select></label><p role="status"></p><div></div>'
+ dashboard.innerHTML='<summary>Saved quotations</summary><p class="muted">Cloud quotations are stored in Supabase. Use the same private trial code on another device and refresh to see changes. Local copies stay in this browser after sign-out. Download PDFs before your access ends.</p><label>Find a customer<input type="search" autocomplete="off"></label><label>Job status<select><option>All</option><option>Pending</option><option>Accepted</option><option>Declined</option></select></label><p role="status"></p><div></div>'
  root.before(dashboard)
  const save=doc.createElement('button')
  save.type='button';save.className='primary';save.textContent='Save to cloud'
@@ -252,7 +278,7 @@ $('studio').addEventListener('load',()=>{
  publisher.style.overflowWrap='anywhere'
  publisher.innerHTML=`<small style="color:#725216">CUSTOMER ACCESS</small><h2>Your public calculator</h2>
  <p>Publish your business name, logo, email, WhatsApp number and rates for anyone with the link. Your saved quotes and trial code stay private.</p>
- <p class="muted">Customers can send enquiries to your Pro inbox, WhatsApp or email. The link and website embed stop working when you pause them or your trial ends.</p>
+ <p class="muted">Customers can send enquiries to your Pro inbox, WhatsApp or email. The link and website embed stop working when you pause them or your access ends.</p>
  <p role="status">Checking publication…</p>
  <button class="primary" type="button" disabled>Publish calculator</button>
  <button type="button" hidden>Load published settings</button>
