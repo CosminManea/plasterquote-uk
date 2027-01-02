@@ -368,6 +368,7 @@ $('studio').addEventListener('load',()=>{
  if(intro)intro.prepend(shortcuts)
  else dashboard.before(shortcuts)
  setupInbox(doc,root,trialCode)
+ root.before(doc.querySelector('.preview'))
  const publisher=doc.createElement('section')
  publisher.className='edit'
  publisher.style.overflowWrap='anywhere'
@@ -978,21 +979,5 @@ function fitStudio(doc){
  doc.addEventListener('toggle',()=>requestAnimationFrame(fit),true)
  fit()
 }
-function previewLayouts(){
- const gate=location.hash==='#pq-check-gate'
- const frame=document.createElement('iframe')
- frame.title='Responsive preview'
- frame.src='./?preview=mobile-v3'+(gate?'#pq-gate':'')
- const bar=document.createElement('div')
- for(const w of [320,375,390,430,768,820,1024,1280,1440]){
- const btn=document.createElement('button')
- btn.textContent=String(w)
- btn.onclick=()=>{frame.style.width=w+'px';frame.style.height=(w<=430?780:960)+'px'}
- bar.append(btn)
- }
- document.body.replaceChildren(bar,frame)
- bar.firstChild.click()
-}
-if(window===window.top&&['#pq-check','#pq-check-gate'].includes(location.hash))previewLayouts()
-else if(location.hash!=='#pq-gate'&&get())openTrial(get())
+if(get())openTrial(get())
 </script></html>
