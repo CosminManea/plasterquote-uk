@@ -13,7 +13,13 @@ textarea{width:100%;padding:10px;font:16px monospace;border:1px solid #ced2c9;bo
 #postcode{text-transform:uppercase}
 @media(max-width:850px){main>div{min-width:0}.wall .grid{display:block}}
 
-.hero img{max-width:100%}#actions a{max-width:100%} .hero h2{font-size:25px}body>article{padding:16px;margin-top:0}
+.hero img{max-width:100%}#actions{margin-top:20px;border-top:1px solid #ddd;padding-top:18px}
+#actions button{display:block;width:100%;margin:10px 0;min-height:48px}
+#actions button[hidden]{display:none}
+#actions .wa{background:#116941;color:white}
+#actions .mail{background:#172622;color:white}
+#actions [role=status]{font-weight:600;overflow-wrap:anywhere}
+#actions .muted{overflow-wrap:anywhere} .hero h2{font-size:25px}body>article{padding:16px;margin-top:0}
 </style><article aria-live="polite"><section>Loading calculator…</section></article>
 <script type="module">
 function parseRules(text){
@@ -55,7 +61,7 @@ function customer(c,price){
  <p class="muted" id="help">Choose a service and surfaces for each room. Use Advanced for different services on each wall and preparation.</p>
  <label>Project postcode or district (required for a request)<input id="postcode" autocomplete="postal-code" maxlength="10" placeholder="TW15 1AA"></label><p class="muted" id="region"></p></section>
  <div id="rooms"></div><button type="button" id="add">+ Add room</button></form>
- <section><h2>Estimate breakdown</h2><div id="lines"></div><p class="muted">Indicative estimate subject to inspection and confirmation. Furniture is recorded for access only.</p><div id="contact"></div><div id="actions"><p class="muted">Prefer to contact the plasterer directly? These links open a text enquiry in your app.</p><a class="primary" target="_blank" rel="noopener">WhatsApp enquiry</a><a>Email enquiry</a><button type="button">Print / Save PDF</button></div></section>`
+ <section><h2>Estimate breakdown</h2><div id="lines"></div><p class="muted">Indicative estimate subject to inspection and confirmation. Furniture is recorded for access only.</p><div id="contact"></div><div id="actions"></div></section>`
  const input=(key,title,n,min=0,step='0.01')=>`<label>${title}<input class="${key}" type="number" required min="${min}" step="${step}" value="${n}"></label>`
  const select=(key,title,options)=>`<label>${title}<select class="${key}">${Object.entries(options).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')}</select></label>`
  const jobs={skim:'Skimming',artex:'Skim over Artex',bond:'Bonding & skim',board:'Board & skim',dot:'Dot and dab & skim',hard:'Hardwall & skim',render:'Rendering',skip:'Exclude'}
@@ -149,19 +155,15 @@ function customer(c,price){
  try{bill=price({...c,regional:rate},rooms,'regional')}catch(e){q('#area').textContent=e.message;return}
  q('output').textContent=money(bill.total)
  q('#area').textContent=bill.totalArea.toFixed(2)+' m² · '+region+' · '+(advanced?'Advanced':'Basic')
- let msg='Please confirm my estimate of '+money(bill.total)+' for '+q('#area').textContent
  for(const [title,value] of bill.lines){
  const row=document.createElement('div');row.className='line'
  for(const t of [title,money(value)]){const cell=document.createElement('span');cell.textContent=t;row.append(cell)}
- q('#lines').append(row);msg+='\n'+title+' '+money(value)
+ q('#lines').append(row)
  }
- q('#actions').hidden=false;for(const link of root.querySelectorAll('#actions a'))link.hidden=!c.email||!c.phone
- if(q('#postcode').value.trim())msg+='\nProject postcode: '+q('#postcode').value.trim().toUpperCase()
- q('a').href='https://wa.me/'+c.phone.replace(/\D/g,'').replace(/^0/,'44')+'?text='+encodeURIComponent(msg)
- q('a+a').href='mailto:'+encodeURIComponent(c.email).replace('%40','@')+'?subject=Estimate%20enquiry&body='+encodeURIComponent(msg)
+ q('#actions').hidden=false
  }
  q('form').oninput=update;q('form').onchange=update;q('form').onsubmit=e=>e.preventDefault()
- q('#add').onclick=()=>add();q('#actions button').onclick=()=>window.print()
+ q('#add').onclick=()=>add()
  add(false);return update
 }
 
@@ -174,8 +176,6 @@ try{
  document.title=config.brand+' | Plastering estimate'
  customer(config,price)
  setupEnquiry(root,config,slug)
- root.querySelector('#actions a+a').target='_blank'
- root.querySelector('#actions a+a').rel='noopener'
 }catch(e){
  root.textContent=e.message==='404'?'This calculator is offline. Please contact the plasterer for a current estimate.':'The calculator could not load. Refresh to try again.'
 }
@@ -274,12 +274,14 @@ function saveEnquiry(file){
 function setupEnquiry(root,branding,slug){
  const form=document.createElement('form')
  form.className='edit'
- form.innerHTML=`<h2>Request a quotation</h2><label>Your name<input name="client" autocomplete="name" maxlength="70" required pattern=".*\\S.*"></label><label>Phone<input name="phone" autocomplete="tel" type="tel" required maxlength="25" pattern="[+]?[0-9 ]{10,24}"></label><label>Email<input name="email" autocomplete="email" type="email" required maxlength="150"></label><p>Enter the job postcode above. Sending shares your contact details, measurements and estimate with this plasterer through their private PlasterQuote inbox.</p><button class="primary">Send request to plasterer</button><p role="status"></p><div hidden><button type="button">Download enquiry PDF</button><button type="button">Share PDF</button><p>To send via WhatsApp, select WhatsApp and choose the plasterer. If sharing is unavailable, attach the downloaded PDF in your chat.</p></div>`
+ form.innerHTML=`<h2>Request a quotation</h2><label>Your name<input name="client" autocomplete="name" maxlength="70" required pattern=".*\\S.*"></label><label>Phone<input name="phone" autocomplete="tel" type="tel" required maxlength="25" pattern="[+]?[0-9 ]{10,24}"></label><label>Email<input name="email" autocomplete="email" type="email" required maxlength="150"></label><p>Enter the job postcode above. Sending shares your contact details, measurements and estimate with this plasterer through their private PlasterQuote inbox.</p><button class="primary">Send request to plasterer</button><p role="status"></p><div hidden><h2>Share your estimate</h2><p class="muted"></p><button type="button" class="wa">Send PDF via WhatsApp</button><button type="button" class="mail">Send PDF via Email</button><button type="button">Download PDF</button><button type="button" class="sms">Send as a text</button><p aria-live="polite"></p></div>`
  const actions=root.querySelector('#actions')
  actions.prepend(form)
- const [send,download,share]=form.querySelectorAll('button'),note=form.querySelector('[role=status]'),done=form.querySelector('div')
+ const [send,wa,mail,download,sms]=form.querySelectorAll('button'),note=form.querySelector('[role=status]'),done=form.querySelector('div')
+ const hint=done.querySelector('.muted'),result=done.lastElementChild
+ hint.textContent='Choose WhatsApp or your email app in the share menu, then select '+branding.brand+' ('+branding.phone+' or '+branding.email+'). If your app is missing, download the PDF and attach it manually.'
  let snapshot,busy=false
- function reset(){snapshot=null;send.disabled=busy;note.textContent='';done.hidden=true}
+ function reset(){snapshot=null;send.hidden=false;result.textContent="";send.disabled=busy;note.textContent='';done.hidden=true}
  root.addEventListener('estimatechange',reset)
  form.oninput=reset
  function capture(){
@@ -310,16 +312,56 @@ function setupEnquiry(root,branding,slug){
  if(current!==snapshot){note.textContent='Your earlier request was sent. New edits have not been sent.';send.disabled=false;return}
  note.textContent='Sent to '+branding.brand+' · Reference '+current.id.slice(0,12).toUpperCase()
  done.hidden=false
- share.hidden=!navigator.canShare?.({files:[new File(['x'],'estimate.pdf',{type:'application/pdf'})]})
+ send.hidden=true
  }catch(err){
  send.disabled=false
- note.textContent=err.message==='400'?'Check your contact details and measurements. For large jobs, use the contact links below.':'Delivery could not be confirmed. Try again or contact the plasterer below.'
+ note.textContent=err.message==='400'?'Check your contact details and measurements. For large jobs, use the contact details above.':'Delivery could not be confirmed. Try again or use the contact details above.'
  }finally{busy=false}
  }
- download.onclick=()=>saveEnquiry(enquiryPDF(snapshot,root.querySelector('.hero img')))
- share.onclick=async()=>{
- try{await navigator.share({files:[enquiryPDF(snapshot,root.querySelector('.hero img'))]})}
- catch(err){if(err.name!=='AbortError')note.textContent='Request sent. Download the PDF and attach it manually.'}
+ function file(){return enquiryPDF(snapshot,root.querySelector('.hero img'))}
+ download.onclick=()=>{saveEnquiry(file());result.textContent='Check your downloads for the PDF.'}
+ async function share(whatsapp){
+ const app=whatsapp?'WhatsApp':'your email app'
+ const recipient=whatsapp?branding.phone:branding.email
+ const current=snapshot
+ const pdf=file()
+ const data={files:[pdf]}
+ try{
+ if(navigator.share&&navigator.canShare?.(data)){
+ result.textContent='Choose '+app+' and send to '+recipient+'.'
+ await navigator.share(data)
+ if(snapshot===current)result.textContent='Check '+app+' to confirm delivery.'
+ return
  }
+ }catch(err){
+ if(snapshot!==current)return
+ if(err.name==='AbortError'){result.textContent='Sharing cancelled. Your original request is still in the plasterer’s inbox.';return}
+ }
+ saveEnquiry(pdf)
+ const link=document.createElement('a')
+ link.href=whatsapp?'https://wa.me/'+branding.phone.replace(/\D/g,'').replace(/^0/,'44'):'mailto:'+encodeURIComponent(branding.email).replace('%40','@')+'?subject='+encodeURIComponent('Plastering enquiry '+snapshot.id.slice(0,12).toUpperCase())
+ link.target='_blank';link.rel='noopener'
+ link.textContent=whatsapp?'Open WhatsApp':'Open email'
+ result.replaceChildren('This browser cannot share the PDF directly. Attach the downloaded file to your message for '+recipient+'. ',link)
+ }
+ sms.onclick=()=>{
+ const d=snapshot.details
+ const ref=snapshot.id.slice(0,12).toUpperCase()
+ const intro=['Hi '+branding.brand+', please confirm my plastering estimate of '+d.total+' for '+d.postcode+'.',d.name+' · '+d.phone,d.email,'Reference '+ref,d.area]
+ const full=[...intro,...d.rows.map(row=>row.join(' ').trim())].join('\n')
+ const body=full.length<=800?full:[...intro,'Full measurements are in your PlasterQuote inbox.'].join('\n')
+ const number=branding.phone.replace(/[^+0-9]/g,'').replace(/^0/,'+44')
+ const apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
+ const link=document.createElement('a')
+ link.href='sms:'+number+(apple?'&':'?')+'body='+encodeURIComponent(body)
+ link.target='_top'
+ const copy=document.createElement('textarea')
+ copy.readOnly=true;copy.value=body;copy.rows=5;copy.style.width='100%';copy.setAttribute('aria-label','Text message')
+ copy.onclick=()=>copy.select()
+ result.replaceChildren('Review the SMS before sending. If Messages doesn’t open or the text is missing, copy this message to '+number+'.',copy)
+ link.click()
+ }
+ wa.onclick=()=>share(true)
+ mail.onclick=()=>share(false)
 }
 </script></html>
