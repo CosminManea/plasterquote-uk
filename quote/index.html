@@ -53,9 +53,9 @@ function customer(c,price){
  root.innerHTML=`<div class="hero"><img hidden alt=""><h2></h2><small>PROJECT ESTIMATE</small><output></output><div id="area"></div></div>
  <form class="edit"><section><div class="modes" role="group" aria-label="Calculator mode"><button type="button" data-mode="basic" aria-pressed="true">Basic calculator</button><button type="button" data-mode="advanced" aria-pressed="false">Advanced calculator</button></div>
  <p class="muted" id="help">Choose a service and surfaces for each room. Use Advanced for different services on each wall and preparation.</p>
- <label>Project postcode or district (optional)<input id="postcode" autocomplete="postal-code" maxlength="10" placeholder="TW15 1AA"></label><p class="muted" id="region"></p></section>
+ <label>Project postcode or district (required for a request)<input id="postcode" autocomplete="postal-code" maxlength="10" placeholder="TW15 1AA"></label><p class="muted" id="region"></p></section>
  <div id="rooms"></div><button type="button" id="add">+ Add room</button></form>
- <section><h2>Estimate breakdown</h2><div id="lines"></div><p class="muted">Indicative estimate subject to inspection and confirmation. Furniture is recorded for access only.</p><div id="contact"></div><div id="actions"><p class="muted">To request confirmation, choose WhatsApp or email and send the message in your app. Include your preferred dates. You can also print or save this estimate.</p><a class="primary" target="_blank" rel="noopener">WhatsApp enquiry</a><a>Email enquiry</a><button type="button">Print / Save PDF</button></div></section>`
+ <section><h2>Estimate breakdown</h2><div id="lines"></div><p class="muted">Indicative estimate subject to inspection and confirmation. Furniture is recorded for access only.</p><div id="contact"></div><div id="actions"><p class="muted">Prefer to contact the plasterer directly? These links open a text enquiry in your app.</p><a class="primary" target="_blank" rel="noopener">WhatsApp enquiry</a><a>Email enquiry</a><button type="button">Print / Save PDF</button></div></section>`
  const input=(key,title,n,min=0,step='0.01')=>`<label>${title}<input class="${key}" type="number" required min="${min}" step="${step}" value="${n}"></label>`
  const select=(key,title,options)=>`<label>${title}<select class="${key}">${Object.entries(options).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')}</select></label>`
  const jobs={skim:'Skimming',artex:'Skim over Artex',bond:'Bonding & skim',board:'Board & skim',dot:'Dot and dab & skim',hard:'Hardwall & skim',render:'Rendering',skip:'Exclude'}
@@ -99,6 +99,7 @@ function customer(c,price){
  }
  const money=n=>n.toLocaleString('en-GB',{style:'currency',currency:'GBP'})
  function update(){
+ root.dispatchEvent(new Event('estimatechange'))
  root.style.setProperty('--gold',c.colour)
  q('img').hidden=!c.logo;if(c.logo)q('img').src=c.logo
  q('h2').textContent=c.brand||'Your plastering business';q('#contact').textContent=[c.phone,c.email].filter(Boolean).join(' · ')
@@ -172,9 +173,153 @@ try{
  const {config}=await response.json()
  document.title=config.brand+' | Plastering estimate'
  customer(config,price)
+ setupEnquiry(root,config,slug)
  root.querySelector('#actions a+a').target='_blank'
  root.querySelector('#actions a+a').rel='noopener'
 }catch(e){
  root.textContent=e.message==='404'?'This calculator is offline. Please contact the plasterer for a current estimate.':'The calculator could not load. Refresh to try again.'
+}
+function enquiryPDF({id,created,details:d,branding:b},logo){
+ const canvas=document.createElement('canvas')
+ canvas.width=1240;canvas.height=1754
+ const ctx=canvas.getContext('2d'),pages=[]
+ const brand=b.brand,accent=b.colour
+ const date=new Date(created).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})
+ let y
+ function label(value,x,top,size,bold=false,width=1080,colour='#172032'){
+ ctx.fillStyle=colour;ctx.font=(bold?'bold ':'')+size+'px Arial, sans-serif'
+ ctx.fillText(value,x,top,width)
+ }
+ function rule(top,h=2,color='#d9dfe5'){
+ ctx.fillStyle=color;ctx.fillRect(80,top,1080,h)
+ }
+ function start(){
+ ctx.fillStyle='white';ctx.fillRect(0,0,1240,1754)
+ rule(66,12,accent)
+ if(!logo.hidden&&logo.naturalWidth){
+ const scale=Math.min(180/logo.naturalWidth,110/logo.naturalHeight)
+ ctx.drawImage(logo,1160-logo.naturalWidth*scale,100,logo.naturalWidth*scale,logo.naturalHeight*scale)
+ }
+ label(brand,80,151,46,true,870)
+ label(b.phone+' · '+b.email,80,201,26,false,870)
+ label('ENQUIRY · '+id.slice(0,12).toUpperCase(),80,300,32,true,730)
+ label(date,830,300,27,false,330)
+ label(d.name+' · '+d.phone+' · '+d.postcode,80,355,29,true)
+ label(d.email,80,402,27)
+ y=455
+ label(d.area,80,y,27)
+ y+=44;rule(y);y+=58
+ }
+ function finish(){
+ rule(1590)
+ label('Customer-supplied estimate. Check measurements and prices.',80,1650,25)
+ label('Page '+(pages.length+1),1020,1650,25)
+ pages.push(Uint8Array.from(atob(canvas.toDataURL('image/jpeg',.93).split(',')[1]),c=>c.charCodeAt(0)))
+ }
+ start()
+ for(const [title,amount] of d.rows){
+ ctx.font='28px Arial, sans-serif'
+ const lines=['']
+ for(const word of title.split(/\s+/)){
+ const next=(lines.at(-1)+' '+word).trim()
+ if(ctx.measureText(next).width>825&&lines.at(-1))lines.push(word)
+ else lines[lines.length-1]=next
+ }
+ if(y+lines.length*39>1540){finish();start()}
+ ctx.textAlign='right';label(amount,1160,y,30,true,210);ctx.textAlign='left'
+ for(const line of lines){label(line,80,y,28,false,830);y+=39}
+ rule(y);y+=55
+ }
+ if(y>1450){finish();start()}
+ rule(y-15,110,'#172032')
+ label('Estimated total',110,y+54,34,true,550,'white')
+ ctx.textAlign='right';label(d.total,1130,y+54,43,true,460,'white');ctx.textAlign='left'
+ finish()
+ const parts=[],offsets=[0]
+ let length=0
+ function write(data){parts.push(data);length+=typeof data==='string'?data.length:data.length}
+ function object(id,body,stream){
+ offsets[id]=length
+ write(id+' 0 obj\n<< '+body+' >>\n')
+ if(stream){write('stream\n');write(stream);write('\nendstream\n')}
+ write('endobj\n')
+ }
+ write('%PDF-1.4\n')
+ object(1,'/Type /Catalog /Pages 2 0 R')
+ object(2,'/Type /Pages /Count '+pages.length+' /Kids ['+pages.map((_,i)=>(3+i*3)+' 0 R').join(' ')+']')
+ pages.forEach((bytes,i)=>{
+ const id=3+i*3,draw='q 595 0 0 842 0 0 cm /Im Do Q'
+ object(id,'/Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im '+(id+1)+' 0 R >> >> /Contents '+(id+2)+' 0 R')
+ object(id+1,'/Type /XObject /Subtype /Image /Width 1240 /Height 1754 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+bytes.length,bytes)
+ object(id+2,'/Length '+draw.length,draw)
+ })
+ const startxref=length
+ write('xref\n0 '+offsets.length+'\n0000000000 65535 f \n')
+ for(const n of offsets.slice(1))write(String(n).padStart(10,'0')+' 00000 n \n')
+ write('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+startxref+'\n%%EOF\n')
+ return new File(parts, (brand.replace(/[^a-z0-9]+/gi,'-').slice(0,48)||'Project')+'-'+id.slice(0,12)+'.pdf',{type:'application/pdf'})
+}
+
+async function enquiryAPI(body){
+ const r=await fetch('https://bleqoqezqxffcydpiojp.supabase.co/functions/v1/pro-enquiries',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(30000)})
+ if(!r.ok)throw Error(String(r.status))
+ return r.json()
+}
+function saveEnquiry(file){
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(file);a.download=file.name;a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+}
+
+function setupEnquiry(root,branding,slug){
+ const form=document.createElement('form')
+ form.className='edit'
+ form.innerHTML=`<h2>Request a quotation</h2><label>Your name<input name="client" autocomplete="name" maxlength="70" required pattern=".*\\S.*"></label><label>Phone<input name="phone" autocomplete="tel" type="tel" required maxlength="25" pattern="[+]?[0-9 ]{10,24}"></label><label>Email<input name="email" autocomplete="email" type="email" required maxlength="150"></label><p>Enter the job postcode above. Sending shares your contact details, measurements and estimate with this plasterer through their private PlasterQuote inbox.</p><button class="primary">Send request to plasterer</button><p role="status"></p><div hidden><button type="button">Download enquiry PDF</button><button type="button">Share PDF</button><p>To send via WhatsApp, select WhatsApp and choose the plasterer. If sharing is unavailable, attach the downloaded PDF in your chat.</p></div>`
+ const actions=root.querySelector('#actions')
+ actions.prepend(form)
+ const [send,download,share]=form.querySelectorAll('button'),note=form.querySelector('[role=status]'),done=form.querySelector('div')
+ let snapshot,busy=false
+ function reset(){snapshot=null;send.disabled=busy;note.textContent='';done.hidden=true}
+ root.addEventListener('estimatechange',reset)
+ form.oninput=reset
+ function capture(){
+ const value=(node,selector)=>node.querySelector(selector).value.trim()
+ const rows=[]
+ for(const room of root.querySelectorAll('#rooms > section')){
+ rows.push([value(room,'.name')+' · L × W × H: '+['length','width','height'].map(k=>value(room,'.'+k)).join(' × ')+' m',''])
+ if(!room.querySelector('details').hidden)for(const wall of room.querySelectorAll('.wall')){
+ if(wall.querySelector('.x')&&value(wall,'.job')!=='skip')rows.push([wall.querySelector('strong').textContent+' · '+value(wall,'.x')+' × '+value(wall,'.y')+' m',''])
+ }
+ }
+ for(const line of root.querySelectorAll('#lines .line'))rows.push(Array.from(line.children,x=>x.textContent))
+ const details={name:value(form,'[name=client]'),email:value(form,'[name=email]'),phone:value(form,'[name=phone]'),postcode:value(root,'#postcode').toUpperCase(),total:root.querySelector('output').textContent,area:root.querySelector('#area').textContent,rows}
+ return {details,id:crypto.randomUUID(),created:Date.now(),branding}
+ }
+ form.onsubmit=async e=>{
+ e.preventDefault()
+ if(busy||actions.hidden)return
+ if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(valueEmail())||form.elements.phone.value.replace(/\D/g,'').length<10){note.textContent='Check your phone number and email.';return}
+ function valueEmail(){return form.elements.email.value.trim()}
+ if(!root.querySelector('#postcode').value.trim()){note.textContent='Add the job postcode above first.';root.querySelector('#postcode').focus();return}
+ snapshot??=capture()
+ const current=snapshot
+ busy=send.disabled=true
+ note.textContent='Sending…'
+ try{
+ await enquiryAPI({op:'submit',slug,id:current.id,details:current.details})
+ if(current!==snapshot){note.textContent='Your earlier request was sent. New edits have not been sent.';send.disabled=false;return}
+ note.textContent='Sent to '+branding.brand+' · Reference '+current.id.slice(0,12).toUpperCase()
+ done.hidden=false
+ share.hidden=!navigator.canShare?.({files:[new File(['x'],'estimate.pdf',{type:'application/pdf'})]})
+ }catch(err){
+ send.disabled=false
+ note.textContent=err.message==='400'?'Check your contact details and measurements. For large jobs, use the contact links below.':'Delivery could not be confirmed. Try again or contact the plasterer below.'
+ }finally{busy=false}
+ }
+ download.onclick=()=>saveEnquiry(enquiryPDF(snapshot,root.querySelector('.hero img')))
+ share.onclick=async()=>{
+ try{await navigator.share({files:[enquiryPDF(snapshot,root.querySelector('.hero img'))]})}
+ catch(err){if(err.name!=='AbortError')note.textContent='Request sent. Download the PDF and attach it manually.'}
+ }
 }
 </script></html>
