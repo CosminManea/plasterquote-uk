@@ -974,7 +974,7 @@ function attachCalculatorSharing(doc,nav,publisher){
  #share-tools .send-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
  #share-tools :is(a,button){font-size:15px;text-align:center;margin:0;min-height:46px;display:flex;align-items:center;justify-content:center}
  #share-tools .qr{background:#f4f4ef;border-radius:12px;text-align:center;padding:16px}
- #share-tools canvas{width:100%;height:auto;max-width:240px;display:block;margin:0 auto 12px}
+ #share-tools .qr-image{-webkit-touch-callout:default;width:100%;height:auto;max-width:240px;display:block;margin:0 auto 12px}
  #share-tools .qr button{margin:auto;width:100%}
  #share-tools textarea{font:16px/1.45 system-ui}
  #share-tools .notice{color:#745118}
@@ -996,12 +996,16 @@ function attachCalculatorSharing(doc,nav,publisher){
  <input aria-label="Published calculator link" readonly hidden>
  <p class="feedback" role="status"></p></div>
  <div class="qr"><h2>Calculator QR code</h2>
- <canvas hidden role="img" aria-label="Scan to open the public calculator"></canvas>
- <button type="button" disabled class="download primary">Download QR code (PNG)</button>
+ <img class="qr-image" hidden alt="Scan to open the public calculator">
+ <button type="button" disabled class="download primary">Save QR to Photos</button>
+ <p class="muted photo-help" aria-live="polite"></p>
  <p class="muted qr-note">For flyers, business cards and signs. Keep the white border and test a print before ordering. The link requires an active, published calculator.</p></div></div>`
  nav.after(panel)
- const el=s=>panel.querySelector(s),body=el('.share-body'),note=el('.notice'),setup=el('.setup'),msg=el('textarea'),out=el('.feedback'),canvas=el('canvas'),download=el('.download'),native=el('.native'),field=el('input')
- let active=null,version=0
+ const el=s=>panel.querySelector(s),body=el('.share-body'),note=el('.notice'),setup=el('.setup'),msg=el('textarea'),out=el('.feedback'),image=el('.qr-image'),help=el('.photo-help'),download=el('.download'),native=el('.native'),field=el('input')
+ let active=null,version=0,qrFile=null,shareFile=false
+ const appleMobile=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
+ const hold='Press and hold the QR image above, then choose Save to Photos or Save Image.'
+ const originalNote=el('.qr-note').textContent
  function compose(){
  const enc=encodeURIComponent(msg.value)
  el('.wa').href='https://wa.me/?text='+enc
@@ -1026,21 +1030,41 @@ function attachCalculatorSharing(doc,nav,publisher){
  requestAnimationFrame(()=>target.scrollIntoView({block:'start'}))
  }
  async function qr(){
- if(panel.hidden||!active?.url||!canvas.hidden)return
+ if(panel.hidden||!active?.url||!image.hidden)return
  const token=version
  try{
  const {drawQR}=await import('./calculator-qr.js')
- if(token!==version||!active?.url)return
+ if(token!==version||!active?.url||!image.hidden)return
+ const canvas=document.createElement('canvas')
  drawQR(canvas,active.url)
- canvas.hidden=false;download.disabled=false
+ const png=canvas.toDataURL('image/png')
+ const bytes=Uint8Array.from(atob(png.split(',')[1]),c=>c.charCodeAt(0))
+ qrFile=new File([bytes],active.slug+'-calculator-QR.png',{type:'image/png'})
+ try{shareFile=!!navigator.share&&!!navigator.canShare?.({files:[qrFile]})}catch{shareFile=false}
+ image.src=png
+ image.hidden=false
+ download.textContent=appleMobile?'Save QR to Photos':shareFile?'Save or share QR code':'Save QR image (PNG)'
+ help.textContent=appleMobile?(shareFile?'Tap the button, then choose Save Image in the share menu.':hold):''
+ download.disabled=false
  }catch{if(token===version)el('.qr-note').textContent='QR code unavailable. Reopen this page to retry. You can still copy your link.'}
  }
- download.onclick=()=>{
- if(!active?.url||canvas.hidden)return
+ download.onclick=async()=>{
+ if(!active?.url||image.hidden||!qrFile)return
+ const token=version
+ if(shareFile){
+ try{await navigator.share({files:[qrFile]});return}
+ catch(e){if(token!==version||e.name==='AbortError')return}
+ }
+ if(appleMobile){
+ help.textContent=hold
+ image.scrollIntoView({block:'center'})
+ return
+ }
+ const url=URL.createObjectURL(qrFile)
  const a=document.createElement('a')
- a.href=canvas.toDataURL('image/png')
- a.download=active.slug+'-calculator-QR.png'
- a.click()
+ a.href=url;a.download=qrFile.name
+ document.body.append(a);a.click();a.remove()
+ setTimeout(()=>URL.revokeObjectURL(url),60000)
  }
  button.onclick=()=>{
  panel.hidden=!panel.hidden
@@ -1048,7 +1072,8 @@ function attachCalculatorSharing(doc,nav,publisher){
  if(!panel.hidden){qr();button.scrollIntoView({block:'start'})}
  }
  return data=>{
- version++;canvas.hidden=true;download.disabled=true
+ version++;image.hidden=true;image.removeAttribute('src');download.disabled=true
+ qrFile=null;shareFile=false;help.textContent='';el('.qr-note').textContent=originalNote
  active=null;body.hidden=setup.hidden=field.hidden=true
  out.textContent='';msg.value='';field.value=''
  for(const a of panel.querySelectorAll('a'))a.removeAttribute('href')
