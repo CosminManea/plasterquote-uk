@@ -9,7 +9,7 @@
 <button id="start">Start my 7-day free trial</button>
 <p class="note">No email, card or automatic charge. Your seven days start when you press the button. Save the private code we give you to return.</p>
 <form id="resume"><label for="code">Already started? Enter your trial code</label><input id="code" type="password" autocomplete="off" required placeholder="Paste your private code"><button>Open my trial</button></form>
-<p class="note">Use a private device. This browser remembers your code until sign-out or expiry. Business settings stay in this browser only. Room measurements are temporary.</p></main>
+<p class="note">Use a private device. This browser remembers your code until sign-out or expiry. Saved quotations and business settings stay in this browser only. Room measurements are temporary.</p></main>
 <details id="access" hidden><summary>My private trial code</summary><label for="private">Save this code to reopen your trial</label><input id="private" readonly><button id="copy">Copy code</button>
 <span class="note"> Keep it private. We can’t recover lost codes. Use Save settings inside Pro to keep your rates on this device.</span></details>
 <main id="expired" hidden><small>PLASTERQUOTE PRO</small><h1>Your free trial has ended</h1><p>You haven’t been charged. Paid plans aren’t available yet.</p><a href="/">Use the free calculator →</a></main>
@@ -173,7 +173,7 @@ $('studio').addEventListener('load',()=>{
  const panel=doc.createElement('div')
  panel.className='outgoing edit'
  panel.style.cssText='flex-basis:100%;margin-top:16px'
- panel.innerHTML='<strong>Send an estimate to your customer</strong><p class="muted">Check your rates first. Review your message or download a branded PDF to attach to an email.</p><button type="button">Review &amp; share estimate</button><div hidden><label>Customer message<textarea rows="9" readonly style="width:100%;font:inherit"></textarea></label><button type="button">Copy message</button> <button type="button">Share text</button><label>Customer name for PDF (optional)<input maxlength="70" autocomplete="off"></label><button type="button">Download PDF</button> <button type="button">Share PDF</button><p role="status"></p></div>'
+ panel.innerHTML='<strong>Send an estimate to your customer</strong><p class="muted">Check your rates first. Review your message or download a branded PDF to attach to an email.</p><button type="button">Review, save &amp; share estimate</button><div hidden><label>Customer message<textarea rows="9" readonly style="width:100%;font:inherit"></textarea></label><button type="button">Copy message</button> <button type="button">Share text</button><label>Customer name (required to save)<input maxlength="70" autocomplete="off"></label><button type="button">Download PDF</button> <button type="button">Share PDF</button><p role="status"></p></div>'
  actions.append(panel)
  const [review,copy,share,download,sendPDF]=panel.querySelectorAll('button')
  const preview=panel.querySelector('div'),box=panel.querySelector('textarea'),feedback=panel.querySelector('[role=status]')
@@ -191,9 +191,85 @@ $('studio').addEventListener('load',()=>{
  feedback.textContent='Check your downloads for '+file.name
  }catch(e){if(e.name!=='AbortError')feedback.textContent=btn===sendPDF?'Try Download PDF instead.':'Use Print / Save PDF instead.'}
  }
- const reset=()=>{preview.hidden=true;box.value=''}
+ const dashboard=doc.createElement('details')
+ dashboard.className='edit'
+ dashboard.style.overflowWrap='anywhere'
+ dashboard.innerHTML='<summary>Saved quotations</summary><p class="muted">Saved only in this browser, including after sign-out. Clearing site data deletes your copies. Download PDFs before your trial ends.</p><label>Find a customer<input type="search" autocomplete="off"></label><label>Job status<select><option>All</option><option>Pending</option><option>Accepted</option><option>Declined</option></select></label><p role="status"></p><div></div>'
+ root.before(dashboard)
+ const save=doc.createElement('button')
+ save.type='button';save.className='primary';save.textContent='Save quotation'
+ download.before(save)
+ const client=panel.querySelector('input')
+ const [search,filter]=dashboard.querySelectorAll('input,select')
+ const list=dashboard.lastElementChild,notice=dashboard.querySelector('[role=status]')
+ const scope=$('studio').srcdoc.match(/plasterquote\.studio\.v1\.'\+'([\w-]+)'/)?.[1]
+ let db,records=[]
+ const failure='Unable to access saved quotations. Check browser storage and download a PDF for your records.'
+ function render(){
+ list.replaceChildren()
+ const rows=records.filter(r=>(filter.value==='All'||filter.value===r.status)&&r.name.toLowerCase().includes(search.value.trim().toLowerCase()))
+ notice.textContent=rows.length+' of '+records.length+' quotations · '+records.filter(r=>r.status==='Pending').length+' pending · '+records.filter(r=>r.status==='Accepted').length+' accepted'
+ for(const r of rows){
+ const card=doc.createElement('details')
+ card.innerHTML='<summary></summary><label>Status<select><option>Pending</option><option>Accepted</option><option>Declined</option></select></label><p style="white-space:pre-wrap"></p><button type="button">Download saved PDF</button><button type="button">Delete</button>'
+ card.firstElementChild.textContent=[r.name,r.total,r.status,new Date(r.created).toLocaleDateString('en-GB')].join(' · ')
+ card.querySelector('p').textContent=r.message
+ const status=card.querySelector('select')
+ status.value=r.status
+ status.onchange=()=>write('put',{...r,status:status.value})
+ const [pdf,remove]=card.querySelectorAll('button')
+ pdf.onclick=()=>{
+ const a=doc.createElement('a')
+ a.href=URL.createObjectURL(r.file);a.download=r.file.name;a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+ }
+ remove.onclick=()=>{if(confirm('Delete this saved quotation for '+r.name+' from this browser?'))write('delete',r.id)}
+ list.append(card)
+ }
+ }
+ function refresh(){
+ const req=db.transaction('quotes').objectStore('quotes').getAll()
+ req.onsuccess=()=>{records=req.result.sort((a,b)=>b.created-a.created);render()}
+ req.onerror=()=>notice.textContent=failure
+ }
+ function failed(){
+ save.disabled=false;render();notice.textContent=feedback.textContent=failure
+ }
+ function write(method,value){
+ try{
+ const tx=db.transaction('quotes','readwrite')
+ tx.onabort=failed
+ tx.oncomplete=()=>{
+ if(method==='add'){
+ feedback.textContent='Saved. Open Saved quotations above the calculator to view your PDF.'
+ search.value='';filter.value='All';dashboard.open=true
+ }
+ refresh()
+ }
+ tx.objectStore('quotes')[method](value)
+ }catch{failed()}
+ }
+ search.oninput=filter.onchange=render
+ try{
+ if(!scope)throw Error()
+ const req=indexedDB.open('pq.quotes.'+scope,1)
+ req.onupgradeneeded=()=>req.result.createObjectStore('quotes',{keyPath:'id'})
+ req.onsuccess=()=>{db=req.result;refresh()}
+ req.onerror=failed
+ }catch{failed()}
+ client.oninput=()=>{save.disabled=false;feedback.textContent=''}
+ save.onclick=()=>{
+ const name=client.value.trim()
+ if(!name){feedback.textContent='Enter a customer name to save this quotation.';client.focus();return}
+ if(!db){feedback.textContent=failure;return}
+ try{
+ save.disabled=true
+ write('add',{id:crypto.randomUUID(),created:Date.now(),name,total:read('output'),message:box.value,status:'Pending',file:estimatePDF(doc,root,name)})
+ }catch{failed()}
+ }
+ const reset=()=>{if(save.disabled)client.value='';save.disabled=false;preview.hidden=true;box.value=''}
  for(const event of ['input','change','click'])doc.addEventListener(event,e=>{
- if(!panel.contains(e.target))reset()
+ if(!panel.contains(e.target)&&!dashboard.contains(e.target))reset()
  },true)
  review.onclick=()=>{
  const name=doc.querySelector('[name=brand]').value.trim()
