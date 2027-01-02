@@ -285,8 +285,7 @@ function setupEnquiry(root,branding,slug){
  const hint=done.querySelector('.muted'),result=done.lastElementChild
  const mobile=!!navigator.userAgentData?.mobile||/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
  const chat='https://wa.me/'+branding.phone.replace(/\D/g,'').replace(/^0/,'44')
- hint.textContent=mobile?'Choose WhatsApp in the share menu and select '+branding.brand+' ('+branding.phone+').':'WhatsApp opens in a new tab. Attach the PDF from Downloads using + → Document.'
- hint.textContent+=' Email opens a draft addressed to '+branding.email+'. Attach the downloaded PDF yourself.'
+ hint.textContent='Choose WhatsApp or Mail in the share menu, then select '+branding.brand+' ('+branding.phone+' or '+branding.email+'). The PDF is included. On computers, Email downloads an addressed draft with the PDF attached.'
  function openChat(pdf){
  saveEnquiry(pdf)
  const link=document.createElement('a')
@@ -364,7 +363,7 @@ function setupEnquiry(root,branding,slug){
  async function shareWhatsApp(){
  const current=snapshot
  const pdf=file()
- if(!mobile)return openChat(pdf)
+
  try{
  const data={files:[pdf]}
  if(navigator.share&&navigator.canShare?.(data)){
@@ -376,11 +375,12 @@ function setupEnquiry(root,branding,slug){
  }catch{if(snapshot===current)missingApp();return}
  openChat(pdf)
  }
- function composeEmail(){
+ function composeEmail(manual=false){
  const pdf=file()
  const ref=snapshot.id.slice(0,12).toUpperCase()
  const d=snapshot.details
  const body=['Hello '+branding.brand+',','','Please confirm my plastering estimate of '+d.total+' for '+d.postcode+'.','Enquiry reference '+ref,'',d.name,d.phone].join('\r\n')
+ if(!manual)return draft(pdf,ref,body)
  const link=document.createElement('a')
  link.href='mailto:'+encodeURIComponent(branding.email.trim()).replace('%40','@')+'?subject='+encodeURIComponent('Plastering enquiry '+ref)+'&body='+encodeURIComponent(body)
  link.target='_top'
@@ -388,6 +388,48 @@ function setupEnquiry(root,branding,slug){
  result.replaceChildren('Attach '+pdf.name+' from Downloads before sending. If your email app did not open, ',link,'.')
  saveEnquiry(pdf)
  link.click()
+ }
+ function emailOptions(message,includeDraft){
+ result.textContent=message+' '
+ const option=(label,action)=>{
+ const button=document.createElement('button')
+ button.type='button';button.textContent=label;button.onclick=action;result.append(button)
+ }
+ if(includeDraft)option('Download addressed draft with PDF',()=>composeEmail())
+ option('Open email and attach PDF manually',()=>composeEmail(true))
+ }
+ async function draft(pdf,ref,body){
+ const current=snapshot
+ try{
+ const encode=async blob=>{
+ const bytes=new Uint8Array(await blob.arrayBuffer())
+ let raw=''
+ for(let i=0;i<bytes.length;i+=8192)raw+=String.fromCharCode(...bytes.subarray(i,i+8192))
+ return btoa(raw).match(/.{1,76}/g).join('\r\n')
+ }
+ const boundary='pq_'+crypto.randomUUID()
+ const lines=['X-Unsent: 1','To: '+branding.email.trim().replace(/[\r\n]/g,''),'Subject: Plastering enquiry '+ref,'MIME-Version: 1.0',
+ 'Content-Type: multipart/mixed; boundary="'+boundary+'"','','--'+boundary,
+ 'Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',await encode(new Blob([body])),
+ '--'+boundary,'Content-Type: application/pdf; name="'+pdf.name+'"','Content-Disposition: attachment; filename="'+pdf.name+'"',
+ 'Content-Transfer-Encoding: base64','',await encode(pdf),'--'+boundary+'--','']
+ if(snapshot!==current)return
+ saveEnquiry(new File([lines.join('\r\n')],'Enquiry-'+ref+'.eml',{type:'message/rfc822'}))
+ emailOptions('Open the downloaded .eml file in your email app. Check the address and PDF, then press Send. If it opens read-only, use the option below.',false)
+ }catch{emailOptions('Could not prepare the draft.',false)}
+ }
+ async function shareEmail(){
+ if(!mobile)return composeEmail()
+ const current=snapshot
+ const data={files:[file()]}
+ try{
+ if(navigator.share&&navigator.canShare?.(data)){
+ emailOptions('Select your email app and address the attached PDF to '+branding.email+'.',true)
+ await navigator.share(data)
+ return
+ }
+ }catch{if(snapshot===current)emailOptions('To include the address and attachment, download an email draft.',true);return}
+ return composeEmail()
  }
  sms.onclick=()=>{
  const d=snapshot.details
@@ -407,6 +449,6 @@ function setupEnquiry(root,branding,slug){
  link.click()
  }
  wa.onclick=shareWhatsApp
- mail.onclick=composeEmail
+ mail.onclick=shareEmail
 }
 </script></html>
