@@ -20,6 +20,29 @@ textarea{width:100%;padding:10px;font:16px monospace;border:1px solid #ced2c9;bo
 #actions .mail{background:#172622;color:white}
 #actions [role=status]{font-weight:600;overflow-wrap:anywhere}
 #actions .muted{overflow-wrap:anywhere} .hero h2{font-size:25px}body>article{padding:16px;margin-top:0}
+@media screen{
+body>article{margin:0 auto;padding:clamp(10px,3vw,20px);min-width:0;max-width:760px;overflow-wrap:anywhere}
+.grid>*,.line>*,.modes>*,form,section,label{min-width:0;max-width:100%}
+input,button,select,textarea,a{min-width:0;max-width:100%}
+input:not([type=checkbox]),select,textarea{font-size:16px;min-height:46px}
+button,a{min-height:44px;white-space:normal;overflow-wrap:anywhere;margin-inline:0}
+select{text-overflow:ellipsis}
+.line span:last-child{white-space:normal;max-width:45%;text-align:right;flex-shrink:0}
+.pick label{display:flex;align-items:center;gap:10px;min-height:44px}
+.grid .pick{grid-column:1/-1}
+.pick input{width:20px;height:20px;flex:none}
+@media(max-width:620px){
+section,.hero{padding:14px}
+.modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.modes button{min-height:54px}
+#actions a,#actions button,form button{width:100%;text-align:center;margin:4px 0}
+.grid,.wall .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px}
+.grid>label{display:flex;flex-direction:column;justify-content:flex-end;margin:6px 0;font-size:14px}
+.grid>label:has(select){grid-column:1/-1}
+.grid input{padding-inline:7px}
+}
+@media(max-width:374px){.grid,.wall .grid{grid-template-columns:minmax(0,1fr)}}
+}
 </style><article aria-live="polite"><section>Loading calculator…</section></article>
 <script type="module">
 function parseRules(text){
