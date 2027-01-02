@@ -279,7 +279,23 @@ function setupEnquiry(root,branding,slug){
  actions.prepend(form)
  const [send,wa,mail,download,sms]=form.querySelectorAll('button'),note=form.querySelector('[role=status]'),done=form.querySelector('div')
  const hint=done.querySelector('.muted'),result=done.lastElementChild
- hint.textContent='Choose WhatsApp or your email app in the share menu, then select '+branding.brand+' ('+branding.phone+' or '+branding.email+'). If your app is missing, download the PDF and attach it manually.'
+ const mobile=!!navigator.userAgentData?.mobile||/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
+ const chat='https://wa.me/'+branding.phone.replace(/\D/g,'').replace(/^0/,'44')
+ hint.textContent=mobile?'Choose WhatsApp in the share menu and select '+branding.brand+' ('+branding.phone+').':'WhatsApp opens in a new tab. Attach the PDF from Downloads using + → Document.'
+ function openChat(pdf){
+ saveEnquiry(pdf)
+ const link=document.createElement('a')
+ link.href=chat;link.target='_blank';link.rel='noopener noreferrer'
+ link.textContent='Open WhatsApp chat'
+ result.replaceChildren('Attach '+pdf.name+' from Downloads using + → Document. ',link)
+ link.click()
+ }
+ function missingApp(){
+ const fallback=document.createElement('button')
+ fallback.type='button';fallback.textContent='Download PDF and open WhatsApp'
+ fallback.onclick=()=>openChat(file())
+ result.replaceChildren('WhatsApp missing from the share menu?',fallback)
+ }
  let snapshot,busy=false
  function reset(){snapshot=null;send.hidden=false;result.textContent="";send.disabled=busy;note.textContent='';done.hidden=true}
  root.addEventListener('estimatechange',reset)
@@ -327,6 +343,7 @@ function setupEnquiry(root,branding,slug){
  const pdf=file()
  const data={files:[pdf]}
  try{
+ if(whatsapp&&!mobile)return openChat(pdf)
  if(navigator.share&&navigator.canShare?.(data)){
  result.textContent='Choose '+app+' and send to '+recipient+'.'
  await navigator.share(data)
@@ -335,13 +352,15 @@ function setupEnquiry(root,branding,slug){
  }
  }catch(err){
  if(snapshot!==current)return
+ if(whatsapp)return missingApp()
  if(err.name==='AbortError'){result.textContent='Sharing cancelled. Your original request is still in the plasterer’s inbox.';return}
  }
+ if(whatsapp)return openChat(pdf)
  saveEnquiry(pdf)
  const link=document.createElement('a')
- link.href=whatsapp?'https://wa.me/'+branding.phone.replace(/\D/g,'').replace(/^0/,'44'):'mailto:'+encodeURIComponent(branding.email).replace('%40','@')+'?subject='+encodeURIComponent('Plastering enquiry '+snapshot.id.slice(0,12).toUpperCase())
+ link.href='mailto:'+encodeURIComponent(branding.email).replace('%40','@')+'?subject='+encodeURIComponent('Plastering enquiry '+snapshot.id.slice(0,12).toUpperCase())
  link.target='_blank';link.rel='noopener'
- link.textContent=whatsapp?'Open WhatsApp':'Open email'
+ link.textContent='Open email'
  result.replaceChildren('This browser cannot share the PDF directly. Attach the downloaded file to your message for '+recipient+'. ',link)
  }
  sms.onclick=()=>{
