@@ -384,9 +384,11 @@ $('studio').addEventListener('load',()=>{
  doc.querySelector('aside').append(publisher)
  const [publish,restore,pause,copyLink,copyEmbed]=publisher.querySelectorAll('button')
  const link=publisher.querySelector('input'),embed=publisher.querySelector('textarea'),note=publisher.querySelector('[role=status]')
+ const refreshSharing=attachCalculatorSharing(doc,shortcuts,publisher)
  let online={}
  function showPublication(data){
  online=data
+ refreshSharing(data)
  publish.textContent=data.published?'Update live calculator':data.config?.brand?'Republish calculator':'Publish calculator'
  pause.hidden=publisher.querySelector('div').hidden=!data.published
  restore.hidden=!data.config?.brand
@@ -399,6 +401,7 @@ $('studio').addEventListener('load',()=>{
  }
  async function manage(op,config){
  saving=true
+ refreshSharing({checking:true})
  saveProfile.disabled=settings.inert=true
  useLocal.disabled=true
  if(op==='mine')profileStatus.textContent='Loading your saved settings…'
@@ -425,6 +428,7 @@ $('studio').addEventListener('load',()=>{
  profileStatus.textContent=op==='save'?'Saved to your trial code. Your public calculator has not changed.':'Published and saved to your trial code.'
  }
  }catch(e){
+ refreshSharing(null)
  note.textContent=e.message==='409'?'The online version changed. Reload Pro before editing.':e.message==='400'?'Check your email, number, rates and PNG or JPEG logo.':'Could not confirm the online version. Reload Pro to try again.'
  if(op==='mine'||op==='save'||op==='publish')profileStatus.textContent=(op==='mine'?'Could not load your settings. ':'Settings not saved. ')+note.textContent
  }finally{
@@ -948,6 +952,123 @@ function invoicePdf(r,id,img,money,day,state){
  for(const n of offsets.slice(1))write(String(n).padStart(10,'0')+' 00000 n \n')
  write('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+startxref+'\n%%EOF\n')
 return new File(parts,id+'.pdf',{type:'application/pdf'})
+}
+function attachCalculatorSharing(doc,nav,publisher){
+ const button=doc.createElement('button')
+ button.type='button'
+ button.className='share-calculator'
+ button.textContent='Share My Calculator'
+ button.setAttribute('aria-expanded','false')
+ button.setAttribute('aria-controls','share-tools')
+ nav.append(button)
+ const panel=doc.createElement('section')
+ panel.id='share-tools'
+ panel.className='edit'
+ panel.hidden=true
+ panel.innerHTML=`<style>
+ .pro-actions button.share-calculator{grid-column:1/-1;display:flex;gap:12px;align-items:center;justify-content:center;background:#17201e;color:white;border-color:#17201e}
+ .share-calculator:after{content:"QR";color:#edc373;border:1px solid #edc373;border-radius:5px;font-size:12px;letter-spacing:1px;padding:3px 5px}
+ #share-tools{margin:0 0 16px;scroll-margin-top:12px}
+ #share-tools .share-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,30%);gap:18px}
+ #share-tools .share-body>*{min-width:0}
+ #share-tools .send-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #share-tools :is(a,button){font-size:15px;text-align:center;margin:0;min-height:46px;display:flex;align-items:center;justify-content:center}
+ #share-tools .qr{background:#f4f4ef;border-radius:12px;text-align:center;padding:16px}
+ #share-tools canvas{width:100%;height:auto;max-width:240px;display:block;margin:0 auto 12px}
+ #share-tools .qr button{margin:auto;width:100%}
+ #share-tools textarea{font:16px/1.45 system-ui}
+ #share-tools .notice{color:#745118}
+ @media(max-width:660px){#share-tools .share-body{grid-template-columns:minmax(0,1fr)}}
+ @media(max-width:359px){#share-tools .send-grid{grid-template-columns:minmax(0,1fr)}}
+ </style>
+ <h2>Share your calculator</h2>
+ <p class="notice" role="status">Checking publication…</p>
+ <button type="button" class="setup primary" hidden>Review publication settings</button>
+ <div class="share-body" hidden>
+ <div><label>Customer message<textarea rows="7" maxlength="1600"></textarea></label>
+ <div class="send-grid">
+ <a class="wa" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+ <a class="mail">Email</a><a class="sms">Text message</a>
+ <button type="button" class="native">Share via phone</button>
+ <button type="button" class="copy primary">Copy link</button>
+ <a class="open" target="_blank" rel="noopener noreferrer">Open calculator</a></div>
+ <p class="muted">Choose a recipient and review the message in your app before sending. Copy link and the QR code always use the published calculator.</p>
+ <input aria-label="Published calculator link" readonly hidden>
+ <p class="feedback" role="status"></p></div>
+ <div class="qr"><h2>Calculator QR code</h2>
+ <canvas hidden role="img" aria-label="Scan to open the public calculator"></canvas>
+ <button type="button" disabled class="download primary">Download QR code (PNG)</button>
+ <p class="muted qr-note">For flyers, business cards and signs. Keep the white border and test a print before ordering. The link requires an active, published calculator.</p></div></div>`
+ nav.after(panel)
+ const el=s=>panel.querySelector(s),body=el('.share-body'),note=el('.notice'),setup=el('.setup'),msg=el('textarea'),out=el('.feedback'),canvas=el('canvas'),download=el('.download'),native=el('.native'),field=el('input')
+ let active=null,version=0
+ function compose(){
+ const enc=encodeURIComponent(msg.value)
+ el('.wa').href='https://wa.me/?text='+enc
+ el('.mail').href='mailto:?subject='+encodeURIComponent('Plastering estimate from '+active.brand)+'&body='+enc
+ const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
+ el('.sms').href='sms:'+(ios?'&':'?')+'body='+enc
+ }
+ msg.oninput=compose
+ native.hidden=!navigator.share
+ native.onclick=async()=>{
+ try{await navigator.share({text:msg.value})}
+ catch(e){if(e.name!=='AbortError')out.textContent='Choose a messaging app or copy the calculator link.'}
+ }
+ el('.copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText(active.url);out.textContent='Calculator link copied.'}
+ catch{field.hidden=false;field.select();out.textContent='Select Copy to save this link.'}
+ }
+ setup.onclick=()=>{
+ const toggle=doc.querySelector('.business-toggle')
+ if(toggle)toggle.setAttribute('aria-expanded','true')
+ const target=active?.saved?publisher:doc.querySelector('#settings')
+ requestAnimationFrame(()=>target.scrollIntoView({block:'start'}))
+ }
+ async function qr(){
+ if(panel.hidden||!active?.url||!canvas.hidden)return
+ const token=version
+ try{
+ const {drawQR}=await import('./calculator-qr.js')
+ if(token!==version||!active?.url)return
+ drawQR(canvas,active.url)
+ canvas.hidden=false;download.disabled=false
+ }catch{if(token===version)el('.qr-note').textContent='QR code unavailable. Reopen this page to retry. You can still copy your link.'}
+ }
+ download.onclick=()=>{
+ if(!active?.url||canvas.hidden)return
+ const a=document.createElement('a')
+ a.href=canvas.toDataURL('image/png')
+ a.download=active.slug+'-calculator-QR.png'
+ a.click()
+ }
+ button.onclick=()=>{
+ panel.hidden=!panel.hidden
+ button.setAttribute('aria-expanded',String(!panel.hidden))
+ if(!panel.hidden){qr();button.scrollIntoView({block:'start'})}
+ }
+ return data=>{
+ version++;canvas.hidden=true;download.disabled=true
+ active=null;body.hidden=setup.hidden=field.hidden=true
+ out.textContent='';msg.value='';field.value=''
+ for(const a of panel.querySelectorAll('a'))a.removeAttribute('href')
+ if(data?.checking){note.textContent='Checking publication…';return}
+ if(!data){note.textContent='Unable to verify your public link. Reload Pro to check again.';return}
+ if(!data.published){
+ active={saved:!!(data.private_settings?.brand||data.config?.brand)}
+ note.textContent=data.config?.brand?'Your calculator is paused. Republish to reuse your link and QR code.':'Publish your calculator before sharing. Review your business details and prices first.'
+ setup.textContent=active.saved?'Review publication settings':'Set up your business'
+ setup.hidden=false
+ return
+ }
+ const {brand,phone,email}=data.config
+ const url='https://plasterquote.co.uk/quote/?business='+encodeURIComponent(data.slug)
+ active={url,brand,slug:data.slug}
+ note.textContent='Sharing the published version of '+brand+'. Update the live calculator first if you have changed your settings.'
+ msg.value=['Hi, it’s '+brand+'.','','Enter your room measurements for an instant plastering estimate, then send me the details to confirm your quote.',url,'','Thank you,',brand,phone,email].filter(x=>x!=null).join('\n')
+ field.value=url;el('.open').href=url
+ compose();body.hidden=false;qr()
+ }
 }
 function fitStudio(doc){
  const style=doc.createElement('style')
