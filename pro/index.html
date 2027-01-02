@@ -9,7 +9,7 @@
 <button id="start">Start my 7-day free trial</button>
 <p class="note">No email, card or automatic charge. Your seven days start when you press the button. Save the private code we give you to return.</p>
 <form id="resume"><label for="code">Already started? Enter your trial code</label><input id="code" type="password" autocomplete="off" required placeholder="Paste your private code"><button>Open my trial</button></form>
-<p class="note">Use a private device. This browser remembers your code until sign-out or expiry. Saved quotations and business settings stay in this browser only. Room measurements are temporary.</p></main>
+<p class="note">Use a private device. This browser remembers your code until sign-out or expiry. Business settings stay in this browser. Anyone with your code can access your cloud quotations. Room measurements are temporary.</p></main>
 <details id="access" hidden><summary>My private trial code</summary><label for="private">Save this code to reopen your trial</label><input id="private" readonly><button id="copy">Copy code</button>
 <span class="note"> Keep it private. We can’t recover lost codes. Use Save settings inside Pro to keep your rates on this device.</span></details>
 <main id="expired" hidden><small>PLASTERQUOTE PRO</small><h1>Your free trial has ended</h1><p>You haven’t been charged. Paid plans aren’t available yet.</p><a href="/">Use the free calculator →</a></main>
@@ -173,7 +173,7 @@ $('studio').addEventListener('load',()=>{
  const panel=doc.createElement('div')
  panel.className='outgoing edit'
  panel.style.cssText='flex-basis:100%;margin-top:16px'
- panel.innerHTML='<strong>Send an estimate to your customer</strong><p class="muted">Check your rates first. Review your message or download a branded PDF to attach to an email.</p><button type="button">Review, save &amp; share estimate</button><div hidden><label>Customer message<textarea rows="9" readonly style="width:100%;font:inherit"></textarea></label><button type="button">Copy message</button> <button type="button">Share text</button><label>Customer name (required to save)<input maxlength="70" autocomplete="off"></label><button type="button">Download PDF</button> <button type="button">Share PDF</button><p role="status"></p></div>'
+ panel.innerHTML='<strong>Send an estimate to your customer</strong><p class="muted">Check your rates first. Review your message or download a branded PDF to attach to an email. Cloud saves include the customer name, breakdown and PDF. Anyone with your trial code can access them.</p><button type="button">Review, save &amp; share estimate</button><div hidden><label>Customer message<textarea rows="9" readonly style="width:100%;font:inherit"></textarea></label><button type="button">Copy message</button> <button type="button">Share text</button><label>Customer name (required to save)<input maxlength="70" autocomplete="off"></label><button type="button">Download PDF</button> <button type="button">Share PDF</button><p role="status"></p></div>'
  actions.append(panel)
  const [review,copy,share,download,sendPDF]=panel.querySelectorAll('button')
  const preview=panel.querySelector('div'),box=panel.querySelector('textarea'),feedback=panel.querySelector('[role=status]')
@@ -194,46 +194,101 @@ $('studio').addEventListener('load',()=>{
  const dashboard=doc.createElement('details')
  dashboard.className='edit'
  dashboard.style.overflowWrap='anywhere'
- dashboard.innerHTML='<summary>Saved quotations</summary><p class="muted">Saved only in this browser, including after sign-out. Clearing site data deletes your copies. Download PDFs before your trial ends.</p><label>Find a customer<input type="search" autocomplete="off"></label><label>Job status<select><option>All</option><option>Pending</option><option>Accepted</option><option>Declined</option></select></label><p role="status"></p><div></div>'
+ dashboard.innerHTML='<summary>Saved quotations</summary><p class="muted">Cloud quotations are stored in Supabase. Use the same private trial code on another device and refresh to see changes. Local copies stay in this browser after sign-out. Download PDFs before your trial ends.</p><label>Find a customer<input type="search" autocomplete="off"></label><label>Job status<select><option>All</option><option>Pending</option><option>Accepted</option><option>Declined</option></select></label><p role="status"></p><div></div>'
  root.before(dashboard)
  const save=doc.createElement('button')
- save.type='button';save.className='primary';save.textContent='Save quotation'
- download.before(save)
+ save.type='button';save.className='primary';save.textContent='Save to cloud'
+ const local=save.cloneNode(true);local.textContent='Save on device'
+ download.before(save,local)
  const client=panel.querySelector('input')
  const [search,filter]=dashboard.querySelectorAll('input,select')
  const list=dashboard.lastElementChild,notice=dashboard.querySelector('[role=status]')
  const scope=$('studio').srcdoc.match(/plasterquote\.studio\.v1\.'\+'([\w-]+)'/)?.[1]
- let db,records=[]
+ let db,device=[]
+ const trialCode=$('private').value.replaceAll('-','')
+ const sync=doc.createElement('button')
+ sync.type='button';sync.textContent='Refresh cloud quotations'
+ const info=doc.createElement('p');info.setAttribute('role','status')
+ list.before(sync,info)
+ let remote=[],version=0
+ async function api(op,params={}){
+ const res=await fetch('https://bleqoqezqxffcydpiojp.supabase.co/functions/v1/pro-quotes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...params,op,code:trialCode}),signal:AbortSignal.timeout(30000)})
+ if(!res.ok)throw Error(({429:'Trial limit reached (50 cloud quotations).',413:'PDF too large for cloud storage.',401:'Reopen your trial to check access.',409:'Refresh to check whether this quotation is already saved.'})[res.status]||'Cloud request failed. Refresh to check your quotations.')
+ return res.json()
+ }
+ async function reloadCloud(){
+ const n=++version
+ info.textContent='Checking cloud quotations…'
+ try{
+ const rows=await api('list')
+ if(n!==version)return
+ remote=rows.map(r=>({...r,cloud:true}))
+ info.textContent=rows.length+' of 50 cloud quotations saved.'
+ render()
+ }catch(e){if(n===version)info.textContent='Cloud list unavailable or out of date. Please refresh.'}
+ }
+ sync.onclick=reloadCloud
+ async function change(op,r){
+ try{
+ if(op==='save'){
+ const pdf=await new Promise((resolve,reject)=>{
+ const reader=new FileReader()
+ reader.onload=()=>resolve(reader.result.split(',')[1])
+ reader.onerror=()=>reject(Error('Could not read PDF.'))
+ reader.readAsDataURL(r.file)
+ })
+ await api(op,{...r,file:undefined,pdf})
+ }else await api(op,{id:r.id,status:r.status})
+ await reloadCloud()
+ return true
+ }catch(e){render();info.textContent=e.message;return false}
+ }
+ reloadCloud()
+
  const failure='Unable to access saved quotations. Check browser storage and download a PDF for your records.'
  function render(){
  list.replaceChildren()
+ const records=[...device,...remote].sort((a,b)=>b.created-a.created)
  const rows=records.filter(r=>(filter.value==='All'||filter.value===r.status)&&r.name.toLowerCase().includes(search.value.trim().toLowerCase()))
  notice.textContent=rows.length+' of '+records.length+' quotations · '+records.filter(r=>r.status==='Pending').length+' pending · '+records.filter(r=>r.status==='Accepted').length+' accepted'
  for(const r of rows){
  const card=doc.createElement('details')
  card.innerHTML='<summary></summary><label>Status<select><option>Pending</option><option>Accepted</option><option>Declined</option></select></label><p style="white-space:pre-wrap"></p><button type="button">Download saved PDF</button><button type="button">Delete</button>'
- card.firstElementChild.textContent=[r.name,r.total,r.status,new Date(r.created).toLocaleDateString('en-GB')].join(' · ')
+ card.firstElementChild.textContent=[r.name,r.total,r.status,r.cloud?'Cloud':'Device',new Date(r.created).toLocaleDateString('en-GB')].join(' · ')
  card.querySelector('p').textContent=r.message
  const status=card.querySelector('select')
  status.value=r.status
- status.onchange=()=>write('put',{...r,status:status.value})
+ status.onchange=()=>r.cloud?change('status',{...r,status:status.value}):write('put',{...r,status:status.value})
  const [pdf,remove]=card.querySelectorAll('button')
- pdf.onclick=()=>{
+ if(!r.cloud){
+ const upload=doc.createElement('button')
+ upload.type='button';upload.textContent='Copy to cloud'
+ upload.onclick=async()=>{upload.disabled=true;await change('save',r);upload.disabled=false}
+ card.append(upload)
+ }
+ pdf.onclick=async()=>{
+ let file=r.file
+ if(r.cloud){
+ try{
+ const {pdf}=await api('pdf',{id:r.id})
+ file=new File([Uint8Array.from(atob(pdf),c=>c.charCodeAt(0))],'Estimate-'+r.id.slice(0,8)+'.pdf',{type:'application/pdf'})
+ }catch{info.textContent='Could not download. Refresh and try again.';return}
+ }
  const a=doc.createElement('a')
- a.href=URL.createObjectURL(r.file);a.download=r.file.name;a.click()
+ a.href=URL.createObjectURL(file);a.download=file.name;a.click()
  setTimeout(()=>URL.revokeObjectURL(a.href),60000)
  }
- remove.onclick=()=>{if(confirm('Delete this saved quotation for '+r.name+' from this browser?'))write('delete',r.id)}
+ remove.onclick=()=>{if(confirm('Delete this saved quotation for '+r.name+(r.cloud?' from the cloud on all devices?':' from this browser?')))r.cloud?change('delete',r):write('delete',r.id)}
  list.append(card)
  }
  }
  function refresh(){
  const req=db.transaction('quotes').objectStore('quotes').getAll()
- req.onsuccess=()=>{records=req.result.sort((a,b)=>b.created-a.created);render()}
+ req.onsuccess=()=>{device=req.result.sort((a,b)=>b.created-a.created);render()}
  req.onerror=()=>notice.textContent=failure
  }
  function failed(){
- save.disabled=false;render();notice.textContent=feedback.textContent=failure
+ save.disabled=local.disabled=false;render();notice.textContent=feedback.textContent="Device storage unavailable. Try saving to cloud."
  }
  function write(method,value){
  try{
@@ -257,17 +312,24 @@ $('studio').addEventListener('load',()=>{
  req.onsuccess=()=>{db=req.result;refresh()}
  req.onerror=failed
  }catch{failed()}
- client.oninput=()=>{save.disabled=false;feedback.textContent=''}
- save.onclick=()=>{
+ client.oninput=()=>{save.disabled=local.disabled=false;feedback.textContent=''}
+ local.onclick=save.onclick=async event=>{
+ const cloud=event.currentTarget===save
  const name=client.value.trim()
  if(!name){feedback.textContent='Enter a customer name to save this quotation.';client.focus();return}
- if(!db){feedback.textContent=failure;return}
+ if(!cloud&&!db){feedback.textContent=failure;return}
  try{
- save.disabled=true
- write('add',{id:crypto.randomUUID(),created:Date.now(),name,total:read('output'),message:box.value,status:'Pending',file:estimatePDF(doc,root,name)})
+ save.disabled=local.disabled=true
+ const snapshot={id:crypto.randomUUID(),created:Date.now(),name,total:read('output'),message:box.value,status:'Pending',file:estimatePDF(doc,root,name)}
+ if(!cloud){write('add',snapshot);return}
+ feedback.textContent='Saving to cloud…'
+ const ok=await change('save',snapshot)
+ save.disabled=local.disabled=ok
+ feedback.textContent=ok?'Saved to cloud. Open Saved quotations above.':info.textContent
+ if(ok){dashboard.open=true;search.value='';filter.value='All';render()}
  }catch{failed()}
  }
- const reset=()=>{if(save.disabled)client.value='';save.disabled=false;preview.hidden=true;box.value=''}
+ const reset=()=>{if(save.disabled)client.value='';save.disabled=local.disabled=false;preview.hidden=true;box.value=''}
  for(const event of ['input','change','click'])doc.addEventListener(event,e=>{
  if(!panel.contains(e.target)&&!dashboard.contains(e.target))reset()
  },true)
