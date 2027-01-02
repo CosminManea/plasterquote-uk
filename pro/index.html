@@ -9,9 +9,9 @@
 <button id="start">Start my 7-day free trial</button>
 <p class="note">No email, card or automatic charge. Your seven days start when you press the button. Save the private code we give you to return.</p>
 <form id="resume"><label for="code">Already started? Enter your trial code</label><input id="code" type="password" autocomplete="off" required placeholder="Paste your private code"><button>Open my trial</button></form>
-<p class="note">Use a private device. This browser remembers your code until sign-out or expiry. Business settings stay in this browser. Anyone with your code can access your cloud quotations. Room measurements are temporary.</p></main>
+<p class="note">Use a private device. This browser remembers your code until sign-out or expiry. Save settings links your business profile to your trial code. Anyone with your code can access your cloud quotations. Room measurements are temporary.</p></main>
 <details id="access" hidden><summary>My private trial code</summary><label for="private">Save this code to reopen your trial</label><input id="private" readonly><button id="copy">Copy code</button>
-<span class="note"> Keep it private. We can’t recover lost codes. Use Save settings inside Pro to keep your rates on this device.</span></details>
+<span class="note"> Keep it private. We can’t recover lost codes. Use Save settings inside Pro to restore your business profile on any device.</span></details>
 <main id="expired" hidden><small>PLASTERQUOTE PRO</small><h1>Your free trial has ended</h1><p>You haven’t been charged. Paid plans aren’t available yet.</p><a href="/">Use the free calculator →</a></main>
 <iframe title="PlasterQuote Pro studio" id="studio" hidden></iframe>
 <script type="module">
@@ -75,7 +75,7 @@ async function openTrial(code){
  for(const f of form.elements)if(f.name){f.setCustomValidity('');f.value=c[f.name]}
  $('#logo').value=''
  refresh()
- statusBox.textContent='Online settings loaded · Save settings to keep them on this device.'
+ statusBox.textContent='Business settings restored.'
  }
  </scr`+'ipt>')
  $('studio').hidden=false
@@ -215,6 +215,37 @@ $('studio').addEventListener('load',()=>{
  const scope=$('studio').srcdoc.match(/plasterquote\.studio\.v1\.'\+'([\w-]+)'/)?.[1]
  let db,device=[]
  const trialCode=$('private').value.replaceAll('-','')
+ const settings=doc.querySelector('#settings'),saveProfile=doc.querySelector('#save'),profileStatus=doc.querySelector('#status')
+ const erase=doc.querySelector('#erase')
+ erase.previousElementSibling.textContent='Save settings stores your profile privately with this trial code. Publish separately to change customer prices. Room measurements are temporary.'
+ erase.textContent='Clear browser copy'
+ erase.onclick=()=>{
+ if(confirm('Remove this browser’s saved copy? Your online settings will remain.')){
+ try{localStorage.removeItem('plasterquote.studio.v1.'+scope);profileStatus.textContent='Browser copy removed.'}catch{profileStatus.textContent='Storage unavailable.'}
+ }
+ }
+ let dirty=false,saving=false,ready=false
+ const markDirty=()=>{dirty=true}
+ settings.addEventListener('input',markDirty)
+ doc.querySelector('#clear').addEventListener('click',markDirty)
+ const browserKey='plasterquote.studio.v1.'+scope
+ let legacy
+ try{legacy=JSON.parse(localStorage.getItem(browserKey))}catch{}
+ const useLocal=doc.createElement('button')
+ useLocal.textContent='Load previous browser settings'
+ useLocal.hidden=true
+ erase.before(useLocal)
+ useLocal.onclick=()=>{if(confirm('Replace the preview with the previous browser settings?')){
+ doc.defaultView.loadCalculator(legacy);dirty=true;profileStatus.textContent='Previous browser settings loaded. Press Save settings to keep them online.'
+ }}
+ saveProfile.onclick=()=>{
+ const config=doc.defaultView.calculatorSettings()
+ if(config)manage('save',config)
+ }
+ $('leave').onclick=()=>{
+ if(saving){message('Please wait for your settings to finish saving.');return}
+ if(confirm((dirty?'Unsaved settings will be lost. ':'')+'Have you saved your private code? You’ll need it to sign back in.')){closeStudio();location.reload()}
+ }
  setupInbox(doc,root,trialCode)
  const publisher=doc.createElement('section')
  publisher.className='edit'
@@ -224,7 +255,7 @@ $('studio').addEventListener('load',()=>{
  <p class="muted">Customers can send enquiries to your Pro inbox, WhatsApp or email. The link and website embed stop working when you pause them or your trial ends.</p>
  <p role="status">Checking publication…</p>
  <button class="primary" type="button" disabled>Publish calculator</button>
- <button type="button" hidden>Load online settings</button>
+ <button type="button" hidden>Load published settings</button>
  <button type="button" hidden>Pause calculator</button>
  <div hidden><label>Customer link<input readonly></label><button type="button">Copy link</button><a target="_blank" rel="noopener">Open calculator ↗</a>
  <details><summary>Add to your website</summary><p>Paste this into a custom HTML block on your website.</p><textarea readonly aria-label="Embed code" rows="6" style="width:100%"></textarea><button type="button">Copy embed code</button></details></div>`
@@ -234,36 +265,61 @@ $('studio').addEventListener('load',()=>{
  let online={}
  function showPublication(data){
  online=data
- publish.textContent=data.published?'Update live calculator':data.slug?'Republish calculator':'Publish calculator'
+ publish.textContent=data.published?'Update live calculator':data.config?.brand?'Republish calculator':'Publish calculator'
  pause.hidden=publisher.querySelector('div').hidden=!data.published
- restore.hidden=!data.slug
+ restore.hidden=!data.config?.brand
  if(data.published){
  link.value='https://plasterquote.co.uk/quote/?business='+data.slug
  publisher.querySelector('a').href=link.value
  embed.value='<iframe allow="web-share" title="Plastering cost calculator" src="'+link.value+'" width="100%" height="940" style="border:0" loading="lazy"></iframe>'
  }
- note.textContent=data.published?'Live. Load online settings before editing on a new device. Local changes only go live when you update.':data.slug?'Paused. Republish to use the same link.':'Private. Check your settings and prices before publishing.'
+ note.textContent=data.published?'Live. Saved changes only go live when you update.':data.config?.brand?'Paused. Republish to use the same link.':'Private. Check your settings and prices before publishing.'
  }
  async function manage(op,config){
+ saving=true
+ saveProfile.disabled=settings.inert=true
+ useLocal.disabled=true
+ if(op==='mine')profileStatus.textContent='Loading your saved settings…'
+ if(op==='save')profileStatus.textContent='Saving your business settings…'
  publish.disabled=restore.disabled=pause.disabled=true
  note.textContent='Connecting…'
  try{
  const res=await fetch('https://bleqoqezqxffcydpiojp.supabase.co/functions/v1/pro-calculator',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,config,code:trialCode,revision:online.revision||null}),signal:AbortSignal.timeout(30000)})
  if(!res.ok)throw Error(String(res.status))
- showPublication(await res.json())
+ const data=await res.json()
+ ready=true
+ showPublication(data)
+ if(op==='mine'){
+ const saved=data.private_settings||data.config
+ if(saved?.brand){
+ useLocal.hidden=!legacy?.brand||Object.keys(saved).every(k=>legacy[k]===saved[k])
+ doc.defaultView.loadCalculator(saved)
+ profileStatus.textContent=data.private_settings?'Saved settings restored from your trial code.':'Published calculator settings restored.'
+ }else profileStatus.textContent=legacy?.brand?'Browser settings loaded. Press Save settings once to keep them with your code.':'Enter your business details and press Save settings.'
+ }
+ if(op==='publish'||op==='save'){
+ dirty=false
+ try{localStorage.setItem(browserKey,JSON.stringify(config))}catch{}
+ profileStatus.textContent=op==='save'?'Saved to your trial code. Your public calculator has not changed.':'Published and saved to your trial code.'
+ }
  }catch(e){
  note.textContent=e.message==='409'?'The online version changed. Reload Pro before editing.':e.message==='400'?'Check your email, number, rates and PNG or JPEG logo.':'Could not confirm the online version. Reload Pro to try again.'
- }finally{publish.disabled=restore.disabled=pause.disabled=false}
+ if(op==='mine'||op==='save'||op==='publish')profileStatus.textContent=(op==='mine'?'Could not load your settings. ':'Settings not saved. ')+note.textContent
+ }finally{
+ saving=false
+ settings.inert=useLocal.disabled=false
+ saveProfile.disabled=publish.disabled=restore.disabled=pause.disabled=!ready
+ }
  }
  publish.onclick=()=>{
  const config=doc.defaultView.calculatorSettings()
  if(!config)return
- const action=online.slug?'Replace the online settings using this device’s rates and branding':'Publish your rates and branding'
+ const action=online.config?.brand?'Replace the online settings using this device’s rates and branding':'Publish your rates and branding'
  if(confirm(action+'? Customers will see '+config.brand+', '+config.email+' and '+config.phone+'.'))manage('publish',config)
  }
  restore.onclick=()=>{
  if(confirm('Replace the current preview with your online settings? Use Save settings to keep them on this device.')){
- doc.defaultView.loadCalculator(online.config)
+ dirty=true;doc.defaultView.loadCalculator(online.config)
  note.textContent='Online settings loaded. Check the preview before updating.'
  }
  }
