@@ -1,6 +1,47 @@
 <!doctype html><html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>PlasterQuote Pro | 7-day free trial</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#17201e;background:#f4f4ef;font:16px/1.5 system-ui}header{background:#17201e;color:white;padding:14px 5%;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}a{color:inherit;text-decoration:none;font-weight:750;font-size:20px}b{color:#edc373}main{max-width:540px;margin:5vh auto;padding:clamp(20px,5vw,38px);background:white;border-radius:20px;border:1px solid #dbdfd8}h1{font-size:clamp(28px,5vw,39px);letter-spacing:-1px;line-height:1.12;margin:12px 0}small{font-weight:750;letter-spacing:1.4px;color:#755010}button,input{font:inherit;border-radius:10px;padding:12px;border:1px solid #c1c7bd}button{background:#edc373;color:#17201e;font-weight:700;cursor:pointer;border:none}button:disabled{opacity:.6}main button,input{display:block;width:100%;margin:10px 0}form{border-top:1px solid #ddd;margin-top:22px;padding-top:20px}label,summary{font-weight:700;cursor:pointer}form button,header button{background:#253432;color:white}header button{padding:7px 12px;border:1px solid #68726d}p{color:#49544f}.note,#clock{font-size:14px}#notice:not(:empty),details{padding:12px 5%;background:#fff3da}#private{max-width:460px;font:16px monospace}iframe{width:100%;border:none;height:calc(100dvh - 80px);display:block;background:#f4f4ef}body:has(iframe:not([hidden])){display:flex;flex-direction:column;height:100dvh}iframe:not([hidden]){flex:1;min-height:260px}[hidden]{display:none!important}
+@media screen{
+html{background:#f4f4ef;-webkit-text-size-adjust:100%}
+body{overflow-wrap:anywhere;min-width:0}
+body:has(iframe:not([hidden])){display:block;height:auto}
+header{padding:14px max(16px,calc((100% - 1200px)/2));gap:10px 16px;background:#14201e}
+header a{margin-right:auto;letter-spacing:-.6px}
+header>*{min-width:0}
+header button{margin:0;font-size:15px;min-height:44px}
+#manage{color:#edc373;background:transparent;border-color:#8c8065}
+button,input{max-width:100%;min-width:0;min-height:46px;white-space:normal}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #b48025;outline-offset:2px}
+#notice:empty{display:none}
+#access,#notice:not(:empty){padding:8px max(16px,calc((100% - 1200px)/2))}
+#access summary{padding:9px 0;font-size:15px}
+#access[open]{padding-bottom:16px}
+#private{display:inline-block;width:min(100%,420px);margin-right:8px}
+#access label,#access .note{display:block}
+#access .note{margin-top:8px;max-width:76ch}
+main{width:calc(100% - 32px);max-width:570px;margin:clamp(18px,5vh,64px) auto;padding:clamp(20px,4vw,40px);box-shadow:0 10px 34px #17201e0b;border-top:5px solid #e4b963}
+main h1{font-size:clamp(28px,5vw,38px);letter-spacing:-1px;text-wrap:balance}
+main p{line-height:1.55}
+main button{line-height:1.3;padding:15px 12px}
+#start{margin:20px 0 10px}
+#resume{margin-top:20px}
+#plans button{margin:0}
+#expired a{display:block;text-align:center;padding:10px;font-size:16px}
+iframe#studio:not([hidden]){width:100%;max-width:100%;min-width:0;border:0;height:100vh}
+@media(max-width:620px){
+header{gap:6px 10px;padding:10px 14px}
+header a{font-size:18px}
+#clock:not(:empty),#billingStatus:not([hidden]){order:3;flex-basis:100%;font-size:13px;color:#f3d598}
+header button{font-size:14px;padding:8px 10px}
+#manage:not([hidden]){order:4;flex-basis:100%}
+#access{padding:5px 14px}
+#access[open] #copy{width:100%}
+#private{margin-right:0}
+main{width:calc(100% - 24px);margin:16px auto;padding:20px 16px;border-radius:16px}
+main p{font-size:15px}main .note{font-size:14px}
+#resume{padding-top:16px}
+}
+}
 </style>
 <header><a href="/">PlasterQuote <b>PRO</b></a><span id="clock"></span><button id="manage" hidden>Manage Subscription</button><span hidden role="status" id="billingStatus"></span><button id="leave" hidden>Sign out</button></header>
 <div id="notice" role="status"></div>
@@ -8,8 +49,8 @@
 <p>Put your logo and rates on the Basic and Advanced calculators. Publish a customer link, embed it on your website and receive enquiries by email or WhatsApp.</p>
 <button id="start">Start my 7-day free trial</button>
 <p class="note">No email, card or automatic charge. Your seven days start when you press the button. Save the private code we give you to return.</p>
-<form id="resume"><label for="code">Already started? Enter your trial code</label><input id="code" type="password" autocomplete="off" required placeholder="Paste your private code"><button>Open my trial</button></form>
-<p class="note">Use a private device. This browser remembers your code until sign-out or expiry. Save settings links your business profile to your trial code. Anyone with your code can access your cloud quotations. Room measurements are temporary.</p></main>
+<form id="resume"><label for="code">Already started? Enter your trial code</label><input autocapitalize="none" spellcheck="false" id="code" type="password" autocomplete="off" required placeholder="Paste your private code"><button>Open my trial</button></form>
+<p class="note">Use a private device. This browser remembers your code until sign-out or expiry. Save settings links your business profile to your trial code. Anyone with your code can access your quotations and invoices. Room measurements are temporary.</p></main>
 <details id="access" hidden><summary>My private trial code</summary><label for="private">Save this code to reopen your trial</label><input id="private" readonly><button id="copy">Copy code</button>
 <span class="note"> Keep it private. We can’t recover lost codes. Use Save settings inside Pro to restore your business profile on any device.</span></details>
 <main id="expired" hidden><small>PLASTERQUOTE PRO</small><h1>Your free trial has ended</h1><p>Stripe test mode only. No real charges. Use test card details only. Keep your private code to return on any device.</p>
@@ -44,6 +85,7 @@ function closeStudio(){
  $('billingStatus').hidden=true
  clearTimeout(timer)
  $('studio').hidden=true
+ $('studio').style.removeProperty('height')
  $('studio').removeAttribute('srcdoc')
  $('access').hidden=true
  $('private').value=''
@@ -122,6 +164,7 @@ async function openTrial(code){
  }
  </scr`+'ipt>')
  $('studio').hidden=false
+ window.scrollTo(0,0)
  message('')
  if(data.verified){$('manage').hidden=!data.canManage;$('clock').textContent='Test payment verified · No real charge';return}
  deadline=start+data.remaining
@@ -223,6 +266,7 @@ $('studio').addEventListener('load',()=>{
  const root=doc?.querySelector('#calculators')
  const actions=root?.querySelector('#actions')
  if(!actions||actions.querySelector('.outgoing'))return
+ fitStudio(doc)
  const panel=doc.createElement('div')
  panel.className='outgoing edit'
  panel.style.cssText='flex-basis:100%;margin-top:16px'
@@ -313,7 +357,7 @@ $('studio').addEventListener('load',()=>{
  const focus=target.querySelector('summary')||target
  if(focus===target)focus.tabIndex=-1
  focus.focus({preventScroll:true})
- target.scrollIntoView({block:'start'})
+ requestAnimationFrame(()=>target.scrollIntoView({block:'start'}))
  }
  const [newQuote,newBill,quotes,invoices]=shortcuts.querySelectorAll('button')
  newQuote.onclick=()=>jump(root)
@@ -762,7 +806,7 @@ function setupInvoices(doc,anchor,code){
  const fields={business:brand.brand,contact:[brand.phone,brand.email].filter(Boolean).join(' · '),issued:date(0),supply:date(0),due:date(14),client:r?.name||'',description:desc,labour:price>0?price.toFixed(2):'',materials:'0',paid:'0'}
  for(const [k,v] of Object.entries(fields))el(k).value=v||''
  q('.source').textContent=r?'From quote '+r.total+' · The full quote is in the job price. Reduce it if splitting out materials. Check the agreed price and work dates.':'Number assigned automatically on issue. Logo and colour come from your business settings.'
- q('[role=alert]').textContent='';values();form.scrollIntoView({block:'start'})
+ q('[role=alert]').textContent='';values();requestAnimationFrame(()=>form.scrollIntoView({block:'start'}))
  }
  add.onclick=()=>start()
  cancel.onclick=()=>{form.hidden=true}
@@ -904,5 +948,51 @@ function invoicePdf(r,id,img,money,day,state){
  write('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+startxref+'\n%%EOF\n')
 return new File(parts,id+'.pdf',{type:'application/pdf'})
 }
-if(get())openTrial(get())
+function fitStudio(doc){
+ const style=doc.createElement('style')
+ style.textContent="@media screen{\nhtml{-webkit-text-size-adjust:100%}\nbody{display:flow-root;overflow-wrap:anywhere;min-width:0;background:#f4f4ef}\nbody>header,.intro>small,.intro>h1,.intro>p{display:none}\n.intro,main{max-width:1240px;padding:0 20px;width:100%;margin:0 auto}\nmain{grid-template-columns:minmax(0, .94fr) minmax(0,1.6fr);gap:22px;padding-bottom:calc(46px + env(safe-area-inset-bottom))}\nmain>div,main>aside,article,.grid>*,.pair>*,.modes>*,.line>*,details,section,form,label{min-width:0;max-width:100%}\nmain>aside{padding:18px}\narticle#calculators{max-width:none;margin:18px auto 0}\nsection,details{margin:12px 0}\nmain>div>details{margin:0 0 12px}\nmain>div>details:not([open]){padding-block:7px}\nsummary{padding:11px 0;line-height:1.45;min-height:44px}\nsummary::marker{color:#90681e}\nbutton,a,input,select,textarea{max-width:100%;min-width:0;box-sizing:border-box}\nbutton,a{white-space:normal;overflow-wrap:anywhere;line-height:1.35;margin:4px 0;min-height:44px;vertical-align:middle}\nbutton:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #a97c26;outline-offset:2px}\ninput:not([type=checkbox]):not([type=radio]),select,textarea,.billing textarea{width:100%;min-height:46px;font-size:16px!important}\ninput[type=file]{padding:9px 6px;overflow:hidden}\ninput[type=date]{display:block;min-inline-size:0;max-inline-size:100%;appearance:none}\nselect{white-space:nowrap;text-overflow:ellipsis}\nlabel{font-size:14px}\n.pick label{display:flex;gap:10px;align-items:center;min-height:44px}\n.pick input{width:20px;height:20px;flex-shrink:0}\n.line span:last-child{flex:none;max-width:45%;white-space:normal;text-align:right}\n.hero{padding:22px;background:#14201e}\n.hero output{font-size:clamp(26px,4vw,36px)}\n.preview{margin:22px 0 8px;font-weight:700;letter-spacing:1px;font-size:12px}\n#actions,.billing .records details>div{display:flex;flex-wrap:wrap;align-items:center;gap:8px}\n#actions>*{min-width:0;max-width:100%;margin:0}\n#actions>.outgoing{width:100%;flex:1 0 100%}\n#save{width:100%;background:#edc373;border:none;margin-top:12px}\n.business-toggle{display:none}\n.billing input,.billing select,.billing textarea{background:#fbfcfa}\n.billing output{margin-top:14px}\n.billing .records details{padding-inline:0}\n.billing .records details>div{display:block}\n.billing .records a{margin:4px 6px 4px 0}\n#calculators,details,.billing form{scroll-margin-top:12px}\n@media(max-width:960px){\nmain{display:block;max-width:800px}\n.intro{max-width:800px}\nmain>aside{margin-bottom:12px;padding:7px 16px}\n.business-toggle{display:flex;justify-content:space-between;align-items:center;width:100%;border:0;margin:0;padding:10px 0;text-align:left;font-size:16px}\n.business-toggle:after{content:'+';font-size:22px;line-height:1;color:#855c15}\n.business-toggle[aria-expanded=true]:after{content:'−'}\nmain>aside:has(.business-toggle[aria-expanded=false])>:not(.business-toggle){display:none}\n.wall .grid{display:grid}\n}\n@media(max-width:620px){\n.intro,main{padding-inline:12px}\n.intro .pro-actions{margin:12px 0;gap:8px}\n.intro .pro-actions button{font-size:15px;padding:10px 5px;min-height:52px}\nmain>aside,main>div>details,section,article details,.hero{padding-inline:14px;border-radius:14px}\nmain>aside details,main>aside section,details details,section section{padding:10px}\nmain>div>details:not([open]){padding-block:5px}\nmain>div>details,main>aside{margin-bottom:9px}\nsection,details{padding-block:12px}\n.modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}\n.modes button{font-size:14px;min-height:52px;padding:10px 4px}\n.grid,.wall .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px}\n.grid label:has(select),.wall .grid label:has(select),.grid label:has(textarea){grid-column:1/-1}\n.grid label{display:flex;flex-direction:column;justify-content:flex-end;margin:5px 0}\n.grid label input,.grid label select{padding-inline:8px}\n.billing .pair{display:block}\n.billing button,.billing a,aside button,main details button,#actions button,#actions a,#add,.outgoing button{width:100%;margin:4px 0;text-align:center}\n#actions{gap:2px}\n.billing .records a{margin-right:0}\n.billing summary{font-size:15px}\n.billing output{padding:12px;font-size:15px}\n}\n@media(max-width:374px){.grid,.wall .grid{grid-template-columns:minmax(0,1fr)}.intro .pro-actions button{font-size:14px}}\n}\n@media screen{.grid .pick{grid-column:1/-1}.grid .pick label{flex-direction:row;justify-content:flex-start}.grid .pick input{padding:0;margin:0}.billing .pair label{min-width:0}#settings details{margin:10px 0}#settings details:not([open]){padding-block:4px}.intro .pro-actions{margin-block:14px}#studio{border:0}}"
+ doc.head.append(style)
+ const aside=doc.querySelector('aside')
+ const button=doc.createElement('button')
+ button.type='button'
+ button.className='business-toggle'
+ button.setAttribute('aria-expanded','false')
+ button.textContent='Business settings & pricing'
+ button.onclick=()=>button.setAttribute('aria-expanded',String(button.getAttribute('aria-expanded')!=='true'))
+ aside.prepend(button)
+ const save=doc.getElementById('save')
+ doc.querySelector('#settings').after(save)
+ const preview=doc.querySelector('.preview')
+ preview.textContent='QUOTATION CALCULATOR'
+ doc.getElementById('status').setAttribute('aria-live','polite')
+ const frame=$('studio')
+ let size=0
+ function fit(){
+ if(frame.contentDocument!==doc||frame.hidden)return
+ const h=Math.ceil(doc.body.getBoundingClientRect().height)+2
+ if(h>0&&h!==size){frame.style.height=h+'px';size=h}
+ }
+ const observer=new ResizeObserver(fit)
+ observer.observe(doc.body)
+ doc.defaultView.addEventListener('pagehide',()=>observer.disconnect(),{once:true})
+ doc.addEventListener('toggle',()=>requestAnimationFrame(fit),true)
+ fit()
+}
+function previewLayouts(){
+ const gate=location.hash==='#pq-check-gate'
+ const frame=document.createElement('iframe')
+ frame.title='Responsive preview'
+ frame.src='./?preview=mobile-v3'+(gate?'#pq-gate':'')
+ const bar=document.createElement('div')
+ for(const w of [320,375,390,430,768,820,1024,1280,1440]){
+ const btn=document.createElement('button')
+ btn.textContent=String(w)
+ btn.onclick=()=>{frame.style.width=w+'px';frame.style.height=(w<=430?780:960)+'px'}
+ bar.append(btn)
+ }
+ document.body.replaceChildren(bar,frame)
+ bar.firstChild.click()
+}
+if(window===window.top&&['#pq-check','#pq-check-gate'].includes(location.hash))previewLayouts()
+else if(location.hash!=='#pq-gate'&&get())openTrial(get())
 </script></html>
