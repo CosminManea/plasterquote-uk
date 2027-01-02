@@ -2,7 +2,7 @@
 <style>
 *{box-sizing:border-box}body{margin:0;color:#17201e;background:#f4f4ef;font:16px/1.5 system-ui}header{background:#17201e;color:white;padding:14px 5%;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}a{color:inherit;text-decoration:none;font-weight:750;font-size:20px}b{color:#edc373}main{max-width:540px;margin:5vh auto;padding:clamp(20px,5vw,38px);background:white;border-radius:20px;border:1px solid #dbdfd8}h1{font-size:clamp(28px,5vw,39px);letter-spacing:-1px;line-height:1.12;margin:12px 0}small{font-weight:750;letter-spacing:1.4px;color:#755010}button,input{font:inherit;border-radius:10px;padding:12px;border:1px solid #c1c7bd}button{background:#edc373;color:#17201e;font-weight:700;cursor:pointer;border:none}button:disabled{opacity:.6}main button,input{display:block;width:100%;margin:10px 0}form{border-top:1px solid #ddd;margin-top:22px;padding-top:20px}label,summary{font-weight:700;cursor:pointer}form button,header button{background:#253432;color:white}header button{padding:7px 12px;border:1px solid #68726d}p{color:#49544f}.note,#clock{font-size:14px}#notice:not(:empty),details{padding:12px 5%;background:#fff3da}#private{max-width:460px;font:16px monospace}iframe{width:100%;border:none;height:calc(100dvh - 80px);display:block;background:#f4f4ef}body:has(iframe:not([hidden])){display:flex;flex-direction:column;height:100dvh}iframe:not([hidden]){flex:1;min-height:260px}[hidden]{display:none!important}
 </style>
-<header><a href="/">PlasterQuote <b>PRO</b></a><span id="clock"></span><button id="leave" hidden>Sign out</button></header>
+<header><a href="/">PlasterQuote <b>PRO</b></a><span id="clock"></span><button id="manage" hidden>Manage Subscription</button><span hidden role="status" id="billingStatus"></span><button id="leave" hidden>Sign out</button></header>
 <div id="notice" role="status"></div>
 <main id="gate"><small>FOR PLASTERERS</small><h1>Try Pro free for 7 days</h1>
 <p>Put your logo and rates on the Basic and Advanced calculators. Publish a customer link, embed it on your website and receive enquiries by email or WhatsApp.</p>
@@ -24,7 +24,24 @@ const $=id=>document.getElementById(id),key='pq.trial.code.v1',message=s=>$('not
 let timer,busy=false,deadline=0
 function get(){try{return localStorage.getItem(key)}catch{return null}}
 function clear(){try{localStorage.removeItem(key)}catch{}}
+$('manage').onclick=async()=>{
+ const btn=$('manage'),note=$('billingStatus')
+ btn.disabled=true
+ note.hidden=false
+ note.textContent='Opening Stripe test portal…'
+ try{
+ const code=$('private').value.replaceAll('-','')
+ const response=await fetch('https://bleqoqezqxffcydpiojp.supabase.co/functions/v1/pro?trial=portal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code}),cache:'no-store',signal:AbortSignal.timeout(30000)})
+ if(!response.ok)throw Error()
+ const {url}=await response.json()
+ if(new URL(url).origin!=='https://billing.stripe.com'||code!==$('private').value.replaceAll('-',''))throw Error()
+ location.assign(url)
+ }catch{note.textContent='Could not open billing. Refresh and try again.';btn.disabled=false}
+}
+window.addEventListener('pageshow',e=>{if(e.persisted&&!$('manage').hidden)location.reload()})
 function closeStudio(){
+ $('manage').hidden=true
+ $('billingStatus').hidden=true
  clearTimeout(timer)
  $('studio').hidden=true
  $('studio').removeAttribute('srcdoc')
@@ -105,7 +122,7 @@ async function openTrial(code){
  </scr`+'ipt>')
  $('studio').hidden=false
  message('')
- if(data.verified){$('clock').textContent='Test payment verified · No real charge';return}
+ if(data.verified){$('manage').hidden=!data.canManage;$('clock').textContent='Test payment verified · No real charge';return}
  deadline=start+data.remaining
  tick()
  }catch{message('Couldn’t connect to Pro. Please reload and try again.')}
