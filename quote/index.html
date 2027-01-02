@@ -1,0 +1,180 @@
+<!doctype html><html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Plastering estimate</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f3ee;color:#202622;font:15px/1.5 system-ui;--gold:#edc373}header,.hero{background:#17201e;color:white;padding:23px;border-radius:18px}header{border-radius:0;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}b{font-size:21px;letter-spacing:-.7px}em,small{color:var(--gold);font-style:normal}small{font-weight:bold;letter-spacing:2px}main{margin:24px auto;max-width:1220px;display:grid;grid-template-columns: minmax(300px,2fr) minmax(0,3fr);gap:28px;padding:0 16px}article{max-width:740px;margin:auto;width:100%;align-self:start;min-width:0;overflow-wrap:anywhere}body>article{padding:16px}section,details,aside{padding:20px;background:white;border-radius:16px;margin:12px 0;border:1px solid #dddfd7}summary{font-weight:700;cursor:pointer}h1,h2,p{margin:5px 0 12px}h2{font-size:19px}label{display:block;margin:10px 0;font-weight:550;font-size:13px}input,select,button,a{font:inherit;padding:11px;border:1px solid #ced2c9;border-radius:9px;background:white;color:#18221e}input,select{display:block;width:100%;margin-top:4px;font-size:16px;min-width:0}input[type=color]{height:46px;padding:4px}button,a{display:inline-block;cursor:pointer;text-decoration:none;font-weight:650;margin:3px 4px 3px 0}button:hover,a:hover{filter:brightness(.93)}.primary{background:var(--gold);border:0;color:#111}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}.line{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #eee;padding:9px 0}.muted{color:#616b65;font-size:13px}.hero img{max-height:70px;max-width:150px}output{font-weight:750;font-size:28px;display:block}.wall{border-top:1px solid #ddd;margin-top:14px;padding-top:12px}input:invalid{border-color:#bd512b}[hidden]{display:none!important}
+@media(max-width:850px){main{display:block}article{margin-top:24px}}@media(max-width:480px){.grid{display:block}section,aside,details{padding:14px}}
+@media print{header,aside,button,a,.edit,.preview{display:none!important}main{display:block}.hero,body,small{color:black;background:white}.line{break-inside:avoid}}
+.intro{max-width:1220px;margin:28px auto 0;padding:0 16px}.intro small{color:#77521b}.intro p{max-width:730px}.home{color:white;background:none;border:0;font-weight:400;padding-left:0;margin-right:18px}.line span:last-child{white-space:nowrap}aside{align-self:start;margin:0}main>*{min-width:0}input:invalid:placeholder-shown{border-color:#ced2c9}input[type=file]{font-size:13px}header button{font-size:14px}
+@media print{.intro{display:none}}
+[data-mode]{flex:1;margin:0;padding:12px 5px;font-size:14px}
+[data-mode][aria-pressed=true]{background:#17201e;color:white;box-shadow:inset 0 -4px var(--gold)}
+.modes{display:flex;gap:6px;margin-bottom:12px}
+textarea{width:100%;padding:10px;font:16px monospace;border:1px solid #ced2c9;border-radius:8px;resize:vertical}
+.pick input{display:inline-block;width:auto;accent-color:#17201e}.pick label{cursor:pointer}textarea:invalid{border-color:#bd512b}
+#postcode{text-transform:uppercase}
+@media(max-width:850px){main>div{min-width:0}.wall .grid{display:block}}
+
+.hero img{max-width:100%}#actions a{max-width:100%} .hero h2{font-size:25px}body>article{padding:16px;margin-top:0}
+</style><article aria-live="polite"><section>Loading calculator…</section></article>
+<script type="module">
+function parseRules(text){
+ const rules=new Map()
+ for(const [i,line] of text.split('\n').entries()){
+ if(!line.trim())continue
+ const m=line.trim().toUpperCase().match(/^([A-Z]{1,2}(?:\d{1,2}[A-Z]?)?)\s+([+-]?\d{1,3}(?:\.\d{1,2})?)%?$/)
+ if(!m||+m[2]< -99||+m[2]>999)throw Error('Postcode line '+(i+1)+': use TW15 -10, from -99 to 999%.')
+ if(rules.has(m[1]))throw Error('Duplicate postcode rule for '+m[1]+'.')
+ rules.set(m[1],+m[2])
+ }
+ return rules
+}
+function price(c,rooms,zone){
+ const lines=[];let base=0,extras=0,totalArea=0,only=true
+ const multiplier=1+c[zone]/100
+ for(const r of rooms)for(const w of r.walls){
+ if(w.job==='skip')continue
+ const area=w.area-w.door
+ if(area< -1e-8)throw Error(r.name+' · '+w.title+' — door area exceeds the wall.')
+ if(area<=0)continue
+ const skim=w.job==='skim'||w.job==='artex'
+ only=only&&skim
+ const surface=w.job==='skim'?c[w.finish]:0
+ const amount=area*c[w.job]*multiplier
+ const extra=area*(surface+(w.prep?c.prep:0))+w.beads*c.bead+(w.height>3?amount*c.tall/100:0)
+ base+=amount;extras+=extra;totalArea+=area
+ lines.push([r.name+' · '+w.title+' · '+r.access+' · '+w.label+' · '+area.toFixed(2)+' m²'+(w.door?' (door −'+w.door+' m²)':'')+(w.job==='skim'?' · '+w.finishName:'')+(w.prep?' · '+w.prep:'')+(w.beads?' · '+w.beads+' beads':'')+(w.height>3?' · high wall/room':''),amount+extra])
+ }
+ if(!totalArea)throw Error('Choose at least one surface with a positive area.')
+ const minimum=only?Math.max(0,c.minimum-base):0
+ if(minimum)lines.push(['Minimum charge adjustment',minimum])
+ return {lines,total:base+extras+minimum,totalArea}
+}
+function customer(c,price){
+ const root=document.querySelector('article'),q=(s,e=root)=>e.querySelector(s)
+ root.innerHTML=`<div class="hero"><img hidden alt=""><h2></h2><small>PROJECT ESTIMATE</small><output></output><div id="area"></div></div>
+ <form class="edit"><section><div class="modes" role="group" aria-label="Calculator mode"><button type="button" data-mode="basic" aria-pressed="true">Basic calculator</button><button type="button" data-mode="advanced" aria-pressed="false">Advanced calculator</button></div>
+ <p class="muted" id="help">Choose a service and surfaces for each room. Use Advanced for different services on each wall and preparation.</p>
+ <label>Project postcode or district (optional)<input id="postcode" autocomplete="postal-code" maxlength="10" placeholder="TW15 1AA"></label><p class="muted" id="region"></p></section>
+ <div id="rooms"></div><button type="button" id="add">+ Add room</button></form>
+ <section><h2>Estimate breakdown</h2><div id="lines"></div><p class="muted">Indicative estimate subject to inspection and confirmation. Furniture is recorded for access only.</p><div id="contact"></div><div id="actions"><p class="muted">To request confirmation, choose WhatsApp or email and send the message in your app. Include your preferred dates. You can also print or save this estimate.</p><a class="primary" target="_blank" rel="noopener">WhatsApp enquiry</a><a>Email enquiry</a><button type="button">Print / Save PDF</button></div></section>`
+ const input=(key,title,n,min=0,step='0.01')=>`<label>${title}<input class="${key}" type="number" required min="${min}" step="${step}" value="${n}"></label>`
+ const select=(key,title,options)=>`<label>${title}<select class="${key}">${Object.entries(options).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')}</select></label>`
+ const jobs={skim:'Skimming',artex:'Skim over Artex',bond:'Bonding & skim',board:'Board & skim',dot:'Dot and dab & skim',hard:'Hardwall & skim',render:'Rendering',skip:'Exclude'}
+ let id=0,advanced=false
+ function locationRate(){
+ const code=q('#postcode').value.toUpperCase().replace(/\s+/g,'')
+ if(!code)return [0,'Standard rates']
+ const m=code.match(/^([A-Z]{1,2})(\d{1,2})([A-Z]?)(?:\d[ABD-HJLNP-UW-Z]{2})?$/)
+ if(!m||m[1]==='BF')throw Error('Enter a UK district or postcode, for example TW15 or TW15 1AA.')
+ const [,area,digits,suffix]=m,district=area+digits+suffix
+ const rules=parseRules(c.rules||'')
+ const central=['EC','WC'].includes(area)||(['W','SW','SE'].includes(area)&&+digits===1)
+ const rate=rules.get(district)??rules.get(area+digits)??rules.get(area)??(central?c.central:c.other)
+ return [rate,district+' · '+(rate>0?'+':'')+rate+'% on service rates']
+ }
+ for(const b of root.querySelectorAll('[data-mode]'))b.onclick=()=>{
+ advanced=b.dataset.mode==='advanced'
+ for(const tab of root.querySelectorAll('[data-mode]'))tab.setAttribute('aria-pressed',String(tab===b))
+ q('#help').textContent=advanced?'Set each wall and ceiling separately. Room sizes are shared. Basic selections are kept separately.':'Choose a service and surfaces for each room. Advanced details are saved separately for this visit.'
+ update()
+ }
+ function wall(room,n){
+ const ceiling=n===0,extra=n>4,d=document.createElement('div')
+ d.className='wall';d.dataset.n=n
+ d.innerHTML='<strong>'+(ceiling?'Ceiling':'Wall '+n+(extra?'':n<3?' · length':' · width'))+'</strong>'+(extra?' <button type="button">Remove wall</button>':'')+'<div class="grid">'+(extra?input('x','Length (m)',2,.01)+input('y','Height (m)',q('.height',room).value,.01):'')+select('job','Service',ceiling?{skim:'Skimming',artex:'Skim over Artex',board:'Board & skim',bond:'Bonding & skim',skip:'Exclude'}:jobs)+select('finish','Surface to skim',{plain:'Plasterboard',paint:'Old paint + PVA',paper:'Wallpaper removal + PVA'})+(ceiling?'':input('door','Door area to deduct (m²)',0)+input('beads','Corner angle beads',0,0,1)+select('prep','Preparation',{'':'None',level:'Level with bonding',fill:'Fill holes with bonding',patch:'Patch with plasterboard'}))+'</div>'
+ if(extra)q('button',d).onclick=()=>{d.remove();update()}
+ q('.walls',room).append(d)
+ }
+ function add(sample=false){
+ const r=document.createElement('section');let n=4
+ r.innerHTML='<label>Room name<input class="name" maxlength="50" value="Room '+(++id)+'"></label><div class="grid">'+input('length','Length (m)',sample?4:'',.01)+input('width','Width (m)',sample?3:'',.01)+input('height','Height (m)',2.4,.01)+select('access','Access',{Empty:'Empty',Furniture:'Furniture'})+'</div><details><summary>Walls, ceiling & preparation</summary><p class="muted">All surfaces start with skimming on plasterboard. Choose Exclude to omit one. Count each corner once.</p><div class="walls"></div><button type="button" class="more">+ Add wall</button></details><button type="button" class="remove">Remove room</button>'
+ const basic=document.createElement('div')
+ basic.className='basic grid'
+ basic.innerHTML=select('service','Room service',{skim:jobs.skim,artex:jobs.artex,board:jobs.board,bond:jobs.bond})+select('scope','Surfaces',{all:'Walls and ceiling',walls:'Walls only',ceiling:'Ceiling only',custom:'Choose surfaces'})+input('doors','Total door area to deduct (m²)',0)+'<div class="pick">'+['Wall 1 · length','Wall 2 · length','Wall 3 · width','Wall 4 · width','Ceiling'].map(title=>'<label><input type="checkbox" checked> '+title+'</label>').join('')+'</div>'
+ q('details',r).before(basic)
+ q('details',r).open=true
+ for(const i of [1,2,3,4,0])wall(r,i)
+ q('.more',r).onclick=()=>{wall(r,++n);update()}
+ q('.remove',r).onclick=()=>{if(q('#rooms').children.length>1){r.remove();update()}}
+ q('#rooms').append(r);update()
+ }
+ const money=n=>n.toLocaleString('en-GB',{style:'currency',currency:'GBP'})
+ function update(){
+ root.style.setProperty('--gold',c.colour)
+ q('img').hidden=!c.logo;if(c.logo)q('img').src=c.logo
+ q('h2').textContent=c.brand||'Your plastering business';q('#contact').textContent=[c.phone,c.email].filter(Boolean).join(' · ')
+ q('#lines').replaceChildren();q('#actions').hidden=true;q('output').textContent='—'
+ let rate,region
+ try{[rate,region]=locationRate()}catch(e){region=e.message}
+ q('#region').textContent=region
+ const rooms=Array.from(q('#rooms').children,r=>{
+ q('.remove',r).hidden=q('#rooms').children.length===1
+ const l=+q('.length',r).value,w=+q('.width',r).value,h=+q('.height',r).value
+ q('.basic',r).hidden=advanced
+ q('details',r).hidden=!advanced
+ const manual=q('.scope',r).value==='custom'
+ q('.pick',r).hidden=!manual
+ const chosen=Array.from(r.querySelectorAll('.pick input'),el=>el.checked)
+ const doors=q('.doors',r)
+ doors.disabled=advanced||q('.scope',r).value==='ceiling'||(manual&&!chosen.slice(0,4).some(Boolean))
+ doors.parentElement.hidden=doors.disabled
+ q('.scope',r).setCustomValidity('')
+ if(!advanced){
+ for(const field of r.querySelectorAll('.wall input,.wall select'))field.disabled=true
+ const job=q('.service',r).value,scope=q('.scope',r).value,walls=[]
+ const surface=(title,area)=>walls.push({title,area,height:h,job,label:jobs[job],door:0,beads:0,prep:'',finish:'plain',finishName:'Plasterboard'})
+ q('.scope',r).setCustomValidity(manual&&!chosen.some(Boolean)?'Choose a surface':'')
+ if(scope!=='ceiling'&&!doors.disabled){
+ const sides=[l,l,w,w].map((size,i)=>manual&&!chosen[i]?0:size)
+ surface(manual?'Walls '+sides.flatMap((size,i)=>size?[i+1]:[]).join(', '):'Walls',sides.reduce((a,b)=>a+b,0)*h)
+ walls[0].door=+doors.value
+ }
+ if(scope!=='walls'&&(!manual||chosen[4]))surface('Ceiling',l*w)
+ return {name:q('.name',r).value,access:q('.access',r).value,walls}
+ }
+ return {name:q('.name',r).value,access:q('.access',r).value,walls:Array.from(q('.walls',r).children,d=>{
+ const n=+d.dataset.n,get=k=>q('.'+k,d),v=k=>get(k)?.value||'',label=k=>get(k).selectedOptions[0].text
+ for(const field of d.querySelectorAll('input,select')){
+ field.disabled=field!==get('job')&&(v('job')==='skip'||field===get('finish')&&v('job')!=='skim')
+ field.parentElement.hidden=field.disabled
+ }
+ const height=n>4?+v('y'):h
+ return {title:q('strong',d).textContent,area:n===0?l*w:(n>4?+v('x'):n<3?l:w)*height,height,job:v('job'),label:label('job'),door:+v('door'),beads:+v('beads'),prep:v('prep')?label('prep'):'',finish:v('finish'),finishName:label('finish')}
+ })}
+ })
+ if(rate===undefined){q('#area').textContent='Check the postcode';return}
+ if(q('.scope:invalid')){q('#area').textContent='Choose at least one surface in each room.';return}
+ if(q('form').querySelector(':invalid')){q('#area').textContent='Complete the room measurements and check all values.';return}
+ let bill
+ try{bill=price({...c,regional:rate},rooms,'regional')}catch(e){q('#area').textContent=e.message;return}
+ q('output').textContent=money(bill.total)
+ q('#area').textContent=bill.totalArea.toFixed(2)+' m² · '+region+' · '+(advanced?'Advanced':'Basic')
+ let msg='Please confirm my estimate of '+money(bill.total)+' for '+q('#area').textContent
+ for(const [title,value] of bill.lines){
+ const row=document.createElement('div');row.className='line'
+ for(const t of [title,money(value)]){const cell=document.createElement('span');cell.textContent=t;row.append(cell)}
+ q('#lines').append(row);msg+='\n'+title+' '+money(value)
+ }
+ q('#actions').hidden=false;for(const link of root.querySelectorAll('#actions a'))link.hidden=!c.email||!c.phone
+ if(q('#postcode').value.trim())msg+='\nProject postcode: '+q('#postcode').value.trim().toUpperCase()
+ q('a').href='https://wa.me/'+c.phone.replace(/\D/g,'').replace(/^0/,'44')+'?text='+encodeURIComponent(msg)
+ q('a+a').href='mailto:'+encodeURIComponent(c.email).replace('%40','@')+'?subject=Estimate%20enquiry&body='+encodeURIComponent(msg)
+ }
+ q('form').oninput=update;q('form').onchange=update;q('form').onsubmit=e=>e.preventDefault()
+ q('#add').onclick=()=>add();q('#actions button').onclick=()=>window.print()
+ add(false);return update
+}
+
+const root=document.querySelector('article')
+try{
+ const slug=new URLSearchParams(location.search).get('business')
+ const response=await fetch('https://bleqoqezqxffcydpiojp.supabase.co/functions/v1/pro-calculator',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'view',slug}),signal:AbortSignal.timeout(25000)})
+ if(!response.ok)throw Error(String(response.status))
+ const {config}=await response.json()
+ document.title=config.brand+' | Plastering estimate'
+ customer(config,price)
+ root.querySelector('#actions a+a').target='_blank'
+ root.querySelector('#actions a+a').rel='noopener'
+}catch(e){
+ root.textContent=e.message==='404'?'This calculator is offline. Please contact the plasterer for a current estimate.':'The calculator could not load. Refresh to try again.'
+}
+</script></html>
