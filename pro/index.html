@@ -290,7 +290,39 @@ $('studio').addEventListener('load',()=>{
  if(saving){message('Please wait for your settings to finish saving.');return}
  if(confirm((dirty?'Unsaved settings will be lost. ':'')+'Have you saved your private code? You’ll need it to sign back in.')){closeStudio();location.reload()}
  }
- const convert=setupInvoices(doc,dashboard,trialCode)
+ const {start:convert,register}=setupInvoices(doc,dashboard,trialCode)
+ const shortcuts=doc.createElement('nav')
+ shortcuts.setAttribute('aria-label','Quick actions')
+ shortcuts.className='pro-actions'
+ shortcuts.innerHTML=`<style>
+ .pro-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}
+ .pro-actions button{margin:0;min-height:54px;line-height:1.25;padding:12px 8px;border:1px solid #bdc8c3;background:#fff;color:#17201e;font-size:16px;font-weight:700;border-radius:12px;cursor:pointer}
+ .pro-actions button:first-of-type{background:#17201e;color:white;border-color:#17201e}
+ .pro-actions button:nth-of-type(2){background:#edc373;border-color:#edc373}
+ .pro-actions button:hover{box-shadow:0 3px 9px #17201e22}
+ .pro-actions button:focus-visible{outline:3px solid #26766c;outline-offset:2px}
+ @media(max-width:780px){.pro-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pro-actions button{font-size:15px}}
+ @media print{.pro-actions{display:none}}
+ </style>
+ <button type="button">Create Quotation</button>
+ <button type="button"><span aria-hidden="true">+ </span>Create Invoice</button>
+ <button type="button">Saved Quotations</button>
+ <button type="button">Customer Invoices</button>`
+ const jump=target=>{
+ if(target.tagName==='DETAILS')target.open=true
+ const focus=target.querySelector('summary')||target
+ if(focus===target)focus.tabIndex=-1
+ focus.focus({preventScroll:true})
+ target.scrollIntoView({block:'start'})
+ }
+ const [newQuote,newBill,quotes,invoices]=shortcuts.querySelectorAll('button')
+ newQuote.onclick=()=>jump(root)
+ newBill.onclick=()=>convert()
+ quotes.onclick=()=>jump(dashboard)
+ invoices.onclick=()=>jump(register)
+ const intro=doc.querySelector('.intro')
+ if(intro)intro.prepend(shortcuts)
+ else dashboard.before(shortcuts)
  setupInbox(doc,root,trialCode)
  const publisher=doc.createElement('section')
  publisher.className='edit'
@@ -755,7 +787,7 @@ function setupInvoices(doc,anchor,code){
  }
  function render(open){
  list.replaceChildren()
- note.textContent=rows.length+' invoices · '+money(rows.reduce((s,r)=>s+r.total-r.paid,0))+' outstanding · '+rows.filter(late).length+' overdue'
+ note.textContent=rows.length+(rows.length===1?' invoice · ':' invoices · ')+money(rows.reduce((s,r)=>s+r.total-r.paid,0))+' outstanding · '+rows.filter(late).length+' overdue'
  for(const r of rows){
  const d=r.details,balance=r.total-r.paid,id=ref(r)
  if(filter.value==='Outstanding'&&!balance||filter.value==='Overdue'&&!late(r)||filter.value==='Paid'&&balance)continue
@@ -798,7 +830,7 @@ function setupInvoices(doc,anchor,code){
  if(open===r.id){card.open=true;card.scrollIntoView({block:'start'})}
  }
 }
- return start
+ return {start,register:wrap}
 }
 function invoicePdf(r,id,img,money,day,state){
  const d=r.details,canvas=document.createElement('canvas'),pages=[]
