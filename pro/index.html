@@ -83,6 +83,88 @@ $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('private')
 document.addEventListener('visibilitychange',tick)
 window.addEventListener('pageshow',tick)
 window.addEventListener('storage',e=>{if(e.key===key&&deadline&&e.newValue!==$('private').value.replaceAll('-',''))location.reload()})
+function estimatePDF(doc,root,client){
+ const canvas=document.createElement('canvas')
+ canvas.width=1240;canvas.height=1754
+ const ctx=canvas.getContext('2d'),pages=[]
+ const read=s=>root.querySelector(s).textContent
+ const brand=read('.hero h2'),logo=root.querySelector('.hero img')
+ const accent=doc.querySelector('[name=colour]').value
+ const date=new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})
+ let y
+ function label(value,x,top,size,bold=false,width=1080,colour='#172032'){
+ ctx.fillStyle=colour;ctx.font=(bold?'bold ':'')+size+'px Arial, sans-serif'
+ ctx.fillText(value,x,top,width)
+ }
+ function rule(top,h=2,color='#d9dfe5'){
+ ctx.fillStyle=color;ctx.fillRect(80,top,1080,h)
+ }
+ function start(){
+ ctx.fillStyle='white';ctx.fillRect(0,0,1240,1754)
+ rule(66,12,accent)
+ if(!logo.hidden&&logo.naturalWidth){
+ const scale=Math.min(180/logo.naturalWidth,110/logo.naturalHeight)
+ ctx.drawImage(logo,1160-logo.naturalWidth*scale,100,logo.naturalWidth*scale,logo.naturalHeight*scale)
+ }
+ label(brand,80,151,46,true,870)
+ label(read('#contact'),80,201,26,false,870)
+ label('ESTIMATE',80,300,35,true)
+ label(date,830,300,27,false,330)
+ if(client)label('Prepared for '+client,80,359,31)
+ y=client?420:365
+ label(read('#area'),80,y,27)
+ y+=44;rule(y);y+=58
+ }
+ function finish(){
+ rule(1590)
+ label('Subject to inspection and confirmation.',80,1650,25)
+ label('Page '+(pages.length+1),1020,1650,25)
+ pages.push(Uint8Array.from(atob(canvas.toDataURL('image/jpeg',.93).split(',')[1]),c=>c.charCodeAt(0)))
+ }
+ start()
+ for(const row of root.querySelectorAll('#lines .line')){
+ const [title,amount]=Array.from(row.children,e=>e.textContent)
+ ctx.font='28px Arial, sans-serif'
+ const lines=['']
+ for(const word of title.split(/\s+/)){
+ const next=(lines.at(-1)+' '+word).trim()
+ if(ctx.measureText(next).width>825&&lines.at(-1))lines.push(word)
+ else lines[lines.length-1]=next
+ }
+ if(y+lines.length*39>1540){finish();start()}
+ ctx.textAlign='right';label(amount,1160,y,30,true,210);ctx.textAlign='left'
+ for(const line of lines){label(line,80,y,28,false,830);y+=39}
+ rule(y);y+=55
+ }
+ if(y>1450){finish();start()}
+ rule(y-15,110,'#172032')
+ label('Estimated total',110,y+54,34,true,550,'white')
+ ctx.textAlign='right';label(read('output'),1130,y+54,43,true,460,'white');ctx.textAlign='left'
+ finish()
+ const parts=[],offsets=[0]
+ let length=0
+ function write(data){parts.push(data);length+=typeof data==='string'?data.length:data.length}
+ function object(id,body,stream){
+ offsets[id]=length
+ write(id+' 0 obj\n<< '+body+' >>\n')
+ if(stream){write('stream\n');write(stream);write('\nendstream\n')}
+ write('endobj\n')
+ }
+ write('%PDF-1.4\n')
+ object(1,'/Type /Catalog /Pages 2 0 R')
+ object(2,'/Type /Pages /Count '+pages.length+' /Kids ['+pages.map((_,i)=>(3+i*3)+' 0 R').join(' ')+']')
+ pages.forEach((bytes,i)=>{
+ const id=3+i*3,draw='q 595 0 0 842 0 0 cm /Im Do Q'
+ object(id,'/Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im '+(id+1)+' 0 R >> >> /Contents '+(id+2)+' 0 R')
+ object(id+1,'/Type /XObject /Subtype /Image /Width 1240 /Height 1754 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+bytes.length,bytes)
+ object(id+2,'/Length '+draw.length,draw)
+ })
+ const startxref=length
+ write('xref\n0 '+offsets.length+'\n0000000000 65535 f \n')
+ for(const n of offsets.slice(1))write(String(n).padStart(10,'0')+' 00000 n \n')
+ write('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+startxref+'\n%%EOF\n')
+ return new File(parts, (brand.replace(/[^a-z0-9]+/gi,'-').slice(0,48)||'Project')+'-estimate.pdf',{type:'application/pdf'})
+}
 $('studio').addEventListener('load',()=>{
  const doc=$('studio').contentDocument
  const root=doc?.querySelector('#calculators')
@@ -91,12 +173,24 @@ $('studio').addEventListener('load',()=>{
  const panel=doc.createElement('div')
  panel.className='outgoing edit'
  panel.style.cssText='flex-basis:100%;margin-top:16px'
- panel.innerHTML='<strong>Send an estimate to your customer</strong><p class="muted">Check your rates first. Share the breakdown as text or use Print / Save PDF above to attach a PDF yourself.</p><button type="button">Review &amp; share estimate</button><div hidden><label>Customer message<textarea rows="9" readonly style="width:100%;font:inherit"></textarea></label><button type="button">Copy message</button> <button type="button">Share…</button><p role="status"></p></div>'
+ panel.innerHTML='<strong>Send an estimate to your customer</strong><p class="muted">Check your rates first. Review your message or download a branded PDF to attach to an email.</p><button type="button">Review &amp; share estimate</button><div hidden><label>Customer message<textarea rows="9" readonly style="width:100%;font:inherit"></textarea></label><button type="button">Copy message</button> <button type="button">Share text</button><label>Customer name for PDF (optional)<input maxlength="70" autocomplete="off"></label><button type="button">Download PDF</button> <button type="button">Share PDF</button><p role="status"></p></div>'
  actions.append(panel)
- const [review,copy,share]=panel.querySelectorAll('button')
+ const [review,copy,share,download,sendPDF]=panel.querySelectorAll('button')
  const preview=panel.querySelector('div'),box=panel.querySelector('textarea'),feedback=panel.querySelector('[role=status]')
  const read=s=>root.querySelector(s).textContent
  share.hidden=!navigator.share
+ sendPDF.hidden=!navigator.canShare?.({files:[new File([''],'estimate.pdf',{type:'application/pdf'})]})
+ for(const btn of [download,sendPDF])btn.onclick=async()=>{
+ feedback.textContent=''
+ try{
+ const file=estimatePDF(doc,root,panel.querySelector('input').value.trim())
+ if(btn===sendPDF){await navigator.share({files:[file],title:'Estimate'});return}
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(file);link.download=file.name;link.click()
+ setTimeout(()=>URL.revokeObjectURL(link.href),60000)
+ feedback.textContent='Check your downloads for '+file.name
+ }catch(e){if(e.name!=='AbortError')feedback.textContent=btn===sendPDF?'Try Download PDF instead.':'Use Print / Save PDF instead.'}
+ }
  const reset=()=>{preview.hidden=true;box.value=''}
  for(const event of ['input','change','click'])doc.addEventListener(event,e=>{
  if(!panel.contains(e.target))reset()
