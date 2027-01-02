@@ -111,6 +111,7 @@ async function openTrial(code){
  $('gate').hidden=true
  $('leave').hidden=false
  $('studio').srcdoc=data.html.replace('</scr'+'ipt>',`
+ window.invoiceBrand=()=>({...c})
  window.calculatorSettings=()=>valid()?{...c,brand:c.brand.trim(),phone:c.phone.replaceAll(' ','')}:null
  window.loadCalculator=config=>{
  Object.assign(c,config)
@@ -289,6 +290,7 @@ $('studio').addEventListener('load',()=>{
  if(saving){message('Please wait for your settings to finish saving.');return}
  if(confirm((dirty?'Unsaved settings will be lost. ':'')+'Have you saved your private code? You’ll need it to sign back in.')){closeStudio();location.reload()}
  }
+ const convert=setupInvoices(doc,dashboard,trialCode)
  setupInbox(doc,root,trialCode)
  const publisher=doc.createElement('section')
  publisher.className='edit'
@@ -426,6 +428,9 @@ $('studio').addEventListener('load',()=>{
  status.value=r.status
  status.onchange=()=>r.cloud?change('status',{...r,status:status.value}):write('put',{...r,status:status.value})
  const [pdf,remove]=card.querySelectorAll('button')
+ const toInvoice=doc.createElement('button')
+ toInvoice.type='button';toInvoice.textContent='Convert to invoice';toInvoice.className='primary'
+ toInvoice.onclick=()=>convert(r);pdf.before(toInvoice)
  if(!r.cloud){
  const upload=doc.createElement('button')
  upload.type='button';upload.textContent='Copy to cloud'
@@ -648,6 +653,224 @@ function setupInbox(doc,root,code){
  }
  inbox.querySelector('button').onclick=refresh
  refresh()
+}
+function setupInvoices(doc,anchor,code){
+ const wrap=doc.createElement('details')
+ wrap.className='edit billing'
+ anchor.after(wrap)
+ wrap.innerHTML=`<summary>Customer invoices</summary>
+ <style>.billing{overflow-wrap:anywhere}.billing .pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:8px 16px}.billing textarea{font:inherit;padding:10px;width:100%;border-radius:9px;border:1px solid #bdc7c5}.billing button,.billing a{margin:5px 5px 5px 0}.billing output{display:block;background:#17201e;color:white;padding:16px;border-radius:12px;font:600 16px/1.6 system-ui}.billing [hidden]{display:none!important}.billing p{white-space:pre-line}.billing a{display:inline-block;text-decoration:underline;font-size:15px;color:#215349}.billing details{border-top:1px solid #ddd;padding:12px 0}</style>
+ <p>Issue a new invoice or convert a saved quotation. Anyone with your private Pro code can access these records, including payment instructions.</p>
+ <button type="button" class="primary">New invoice</button><button type="button">Refresh invoices</button>
+ <form hidden><h2>New invoice</h2><p class="source"></p>
+ <div class="pair"><label>Business / legal name<input name="business" required></label><label>Business phone or email<input name="contact" required></label>
+ <label>Business address and registration details<textarea required name="address"></textarea></label><label>Customer name<input required name="client"></label>
+ <label>Customer address<textarea required name="destination"></textarea></label><label>Customer email (optional)<input type="email" name="email"></label>
+ <label>WhatsApp number (optional)<input type="tel" name="phone"></label>
+ <label>Invoice date<input type="date" required name="issued"></label><label>Work completed / supply date<input type="date" required name="supply"></label><label>Payment due<input type="date" required name="due"></label></div>
+ <label>Work description and quantities<textarea rows="5" maxlength="16000" required name="description"></textarea></label>
+ <div class="pair"><label>Labour / agreed job price (£)<input name="labour" type="number" min="0" max="9999999.99" step=".01" required></label>
+ <label>Additional materials (£)<input name="materials" type="number" min="0" max="9999999.99" step=".01" required></label>
+ <label>VAT added to net amounts<select name="vat"><option value="0">No VAT added</option><option value="20">20%</option><option value="5">5%</option></select></label>
+ <label>VAT registration number<input name="vatId"></label>
+ <label>Deposit / amount received (£)<input name="paid" type="number" step=".01" min="0" required></label>
+ <label>Payment instructions / bank details (optional)<textarea name="bank" placeholder="Account name, sort code and account number"></textarea></label></div>
+ <p>Use net prices when adding VAT. This form supports one VAT rate. The invoice number is the payment reference.</p>
+ <output></output><p>Check details before issuing. Only payments can be updated afterwards. This saves the invoice privately without sending it.</p>
+ <button type="submit" class="primary">Issue invoice</button><button type="button">Cancel</button><p role="alert"></p></form>
+ <p role="status"></p><label>Show invoices<select><option>All</option><option>Outstanding</option><option>Overdue</option><option>Paid</option></select></label><div class="records"></div>`
+ const q=s=>wrap.querySelector(s),form=q('form'),el=k=>form.elements.namedItem(k),note=q('[role=status]'),filter=wrap.querySelector('form ~ label select'),list=q('.records')
+ const [add,reload,issue,cancel]=wrap.querySelectorAll('button')
+ for(const field of form.querySelectorAll('textarea,input:not([type=number],[type=date])'))if(field.name!=='description')field.maxLength=500
+ let rows=[],draft,source,brand,loading=false,loaded=false
+ const date=n=>{const d=new Date();d.setDate(d.getDate()+n);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
+ const money=n=>'£'+(n/100).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2})
+ const day=s=>s.split('-').reverse().join('/')
+ const ref=r=>'INV-'+String(r.number).padStart(4,'0')
+ const status=r=>r.paid===r.total?'Paid':r.paid?'Partially paid':'Unpaid'
+ const late=r=>r.paid<r.total&&r.details.due<date(0)
+ async function api(op,data={}){
+ const res=await fetch('https://bleqoqezqxffcydpiojp.supabase.co/functions/v1/pro-invoices',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,code,op}),signal:AbortSignal.timeout(30000)})
+ if(!res.ok)throw Error(({400:'Check amounts, dates and required details.',401:'Reopen Pro to check access.',409:'Refresh invoices. This quote may already be invoiced or a record changed.'})[res.status]||'Unable to confirm. Refresh invoices before retrying.')
+ return res.json()
+ }
+ async function refresh(open){
+ if(loading){if(open)setTimeout(()=>refresh(open),500);return}
+ loading=reload.disabled=true;note.textContent='Loading invoices…'
+ try{
+ let all=[],batch
+ do{batch=await api('list',{offset:all.length});all.push(...batch)}while(batch.length===20)
+ rows=all;loaded=true;render(open)
+ }catch(e){note.textContent=e.message}finally{loading=reload.disabled=false}
+ }
+ reload.onclick=()=>refresh()
+ wrap.ontoggle=()=>{if(wrap.open&&!loaded)refresh()}
+ filter.onchange=()=>render()
+ function values(){
+ const d=Object.fromEntries(new FormData(form))
+ for(const k of ['labour','materials','paid'])d[k]=Math.round(Number(d[k])*100)
+ d.vat=Number(d.vat)
+ const net=d.labour+d.materials,tax=Math.round(net*d.vat/100),total=net+tax
+ el('vatId').required=!!d.vat
+ el('due').min=d.issued
+ el('paid').max=(total/100).toFixed(2)
+ q('output').textContent=`Net ${money(net)} · VAT ${money(tax)} · Total ${money(total)} · Balance ${money(total-d.paid)}`
+ return {d,total}
+ }
+ form.oninput=values
+ function start(r){
+ if(issue.disabled)return
+ if(!form.hidden&&!confirm('Discard the current invoice draft?'))return
+ wrap.open=true
+ if(r&&rows.some(x=>x.quote_id===r.id)){filter.value='All';form.hidden=true;render(rows.find(x=>x.quote_id===r.id).id);return}
+ form.reset();form.hidden=false;draft=crypto.randomUUID();source=r?.id||null
+ brand=doc.defaultView.invoiceBrand()
+ const desc=r?.message.split('Subject to inspection')[0].split('\n').slice(2).join('\n').trim()||''
+ const price=Number(r?.total?.replace(/[£,\s]/g,''))
+ const fields={business:brand.brand,contact:[brand.phone,brand.email].filter(Boolean).join(' · '),issued:date(0),supply:date(0),due:date(14),client:r?.name||'',description:desc,labour:price>0?price.toFixed(2):'',materials:'0',paid:'0'}
+ for(const [k,v] of Object.entries(fields))el(k).value=v||''
+ q('.source').textContent=r?'From quote '+r.total+' · The full quote is in the job price. Reduce it if splitting out materials. Check the agreed price and work dates.':'Number assigned automatically on issue. Logo and colour come from your business settings.'
+ q('[role=alert]').textContent='';values();form.scrollIntoView({block:'start'})
+ }
+ add.onclick=()=>start()
+ cancel.onclick=()=>{form.hidden=true}
+ form.onsubmit=async e=>{
+ e.preventDefault()
+ const {d,total}=values()
+ if(!total||!form.reportValidity()){q('[role=alert]').textContent='Check the invoice total and required fields.';return}
+ const paid=d.paid;delete d.paid
+ form.inert=issue.disabled=add.disabled=true
+ try{
+ d.logo='';d.colour=brand.colour||'#edc373'
+ if(brand.logo){
+ const img=new Image();img.src=brand.logo;await img.decode()
+ const c=document.createElement('canvas'),scale=Math.min(360/img.width,200/img.height)
+ c.width=Math.max(1,img.width*scale);c.height=Math.max(1,img.height*scale)
+ const ctx=c.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height)
+ d.logo=c.toDataURL('image/jpeg',.85)
+ }
+ await api('issue',{id:draft,quote_id:source,details:d,paid})
+ form.hidden=true;filter.value='All';await refresh(draft)
+ }catch(e){q('[role=alert]').textContent=e.message}finally{form.inert=issue.disabled=add.disabled=false}
+ }
+ function render(open){
+ list.replaceChildren()
+ note.textContent=rows.length+' invoices · '+money(rows.reduce((s,r)=>s+r.total-r.paid,0))+' outstanding · '+rows.filter(late).length+' overdue'
+ for(const r of rows){
+ const d=r.details,balance=r.total-r.paid,id=ref(r)
+ if(filter.value==='Outstanding'&&!balance||filter.value==='Overdue'&&!late(r)||filter.value==='Paid'&&balance)continue
+ const card=doc.createElement('details');list.append(card)
+ card.innerHTML=`<summary></summary><p></p><button class="primary">Download PDF</button><button>Share PDF</button><div></div><p role="status"></p><label>Total received to date (£)<input type="number" min="0" step=".01" required></label><button>Update payment</button><button>Mark paid</button>`
+ const [download,share,update,full]=card.querySelectorAll('button'),amount=card.querySelector('input'),msg=card.querySelector('[role=status]'),links=card.querySelector('div')
+ card.firstChild.textContent=[id,d.client,status(r),late(r)?'Overdue':'',money(balance)+' due'].filter(Boolean).join(' · ')
+ card.querySelector('p').textContent=`Issued ${day(d.issued)} · Due ${day(d.due)}\n${d.description}\nTotal ${money(r.total)} · Received ${money(r.paid)} · Balance ${money(balance)}`
+ amount.value=(r.paid/100).toFixed(2);amount.max=(r.total/100).toFixed(2);full.hidden=!balance
+ async function pay(paid){
+ if(paid===r.paid||!confirm('Set total received on '+id+' to '+money(paid)+'?'))return
+ update.disabled=full.disabled=true
+ try{await api('payment',{id:r.id,revision:r.revision,paid});await refresh(r.id)}
+ catch(e){msg.textContent=e.message}finally{update.disabled=full.disabled=false}
+ }
+ update.onclick=()=>{if(amount.reportValidity())pay(Math.round(amount.valueAsNumber*100))}
+ full.onclick=()=>pay(r.total)
+ let file
+ share.hidden=!navigator.canShare?.({files:[new File([''],'invoice.pdf',{type:'application/pdf'})]})
+ async function prepare(){
+ if(file)return file
+ const img=new Image()
+ if(d.logo){img.src=d.logo;await img.decode()}
+ file=invoicePdf(r,id,img,money,day,status(r))
+ return file
+ }
+ card.ontoggle=()=>{if(card.open)prepare().catch(()=>msg.textContent='Unable to prepare PDF. Refresh and retry.')}
+ download.onclick=async()=>{try{saveEnquiry(await prepare());msg.textContent='Attach '+id+'.pdf to your message before sending.'}catch{msg.textContent='PDF unavailable. Refresh and retry.'}}
+ share.onclick=async()=>{try{await navigator.share({files:[await prepare()],title:id})}catch(e){if(e.name!=='AbortError')msg.textContent='Download and attach the PDF manually.'}}
+ const phone=d.phone.replace(/\D/g,'').replace(/^00/,'').replace(/^0/,'44')
+ function link(label,href){const a=doc.createElement('a');a.textContent=label;a.href=href;a.target='_blank';a.rel='noopener noreferrer';links.append(a)}
+ for(const reminder of balance?[false,true]:[false]){
+ const subject=(reminder?'Payment reminder · ':'Invoice ')+id+' · '+d.business
+ const body=`Hello ${d.client},\n\n${reminder?'A friendly reminder about':'Here are the details for'} invoice ${id} for ${money(r.total)}. ${balance?'Balance '+money(balance)+' due '+day(d.due)+'. Please use '+id+' as the reference.':'Paid in full. Thank you.'}\n\n${d.business}\n${d.contact}`
+ const prefix=reminder?'Remind via ':''
+ link(prefix+'Email','mailto:'+encodeURIComponent(d.email)+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body))
+ link(prefix+'WhatsApp','https://wa.me/'+(/^\d{8,15}$/.test(phone)?phone:'')+'?text='+encodeURIComponent(body))
+ }
+ links.append(doc.createElement('br'),'Email and WhatsApp open text drafts. Attach the downloaded PDF or use Share PDF on supported devices.')
+ if(open===r.id){card.open=true;card.scrollIntoView({block:'start'})}
+ }
+}
+ return start
+}
+function invoicePdf(r,id,img,money,day,state){
+ const d=r.details,canvas=document.createElement('canvas'),pages=[]
+ canvas.width=1240;canvas.height=1754
+ const c=canvas.getContext('2d'),ink='#162b2b',muted='#475c61'
+ let y
+ function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
+ function text(s,x,y,size=28,bold=false,color=ink,width=1070,right=false){
+ c.font=(bold?'bold ':'')+size+'px Arial';c.fillStyle=color;c.textAlign=right?'right':'left';c.fillText(s,x,y,width)
+ }
+ function start(){
+ rect(0,0,1240,1754,'white');rect(80,70,1080,12,d.colour)
+ text('INVOICE',80,168,60,true);text(id,80,222,32,true,muted)
+ if(img.naturalWidth)c.drawImage(img,1160-img.width/2,115,img.width/2,img.height/2)
+ rect(80,265,1080,2,'#ccd7d4');y=322
+ }
+ function finish(){
+ rect(80,1610,1080,2,'#ccd7d4');text(d.business+'   /   '+id,80,1665,23,true,muted,880)
+ text('Page '+(pages.length+1),1160,1665,23,false,muted,170,true)
+ pages.push(Uint8Array.from(atob(canvas.toDataURL('image/jpeg',.92).split(',')[1]),v=>v.charCodeAt(0)))
+ }
+ function room(h){if(y+h>1580){finish();start()}}
+ function heading(s){room(94);text(s,80,y,23,true,muted);y+=43}
+ function flow(value){
+ for(let line of value.split('\n')){
+ c.font='27px Arial'
+ do{
+ let n=Math.min(90,line.length)
+ while(n>1&&c.measureText(line.slice(0,n)).width>1060)n--
+ if(n<line.length&&line.lastIndexOf(' ',n)>0)n=line.lastIndexOf(' ',n)
+ room(38);text(line.slice(0,n),80,y,27);y+=38;line=line.slice(n).trimStart()
+ }while(line)
+ }
+ y+=22
+ }
+ function row(title,value){text(title,80,y,27,false,muted,710);text(money(value),1160,y,28,true,ink,360,true);y+=45}
+ start()
+ ;[['ISSUED',d.issued],['SUPPLY DATE',d.supply],['DUE DATE',d.due]].forEach(([label,v],i)=>{text(label,80+i*365,y,22,true,muted);text(day(v),80+i*365,y+45,32,true)})
+ y+=125;heading('FROM');flow([d.business,d.address,d.contact,d.vatId?'VAT no. '+d.vatId:''].filter(Boolean).join('\n'))
+ heading('BILL TO');flow([d.client,d.destination,d.email].filter(Boolean).join('\n'))
+ heading('WORK COMPLETED');flow(d.description)
+ room(420)
+ rect(80,y-15,1080,2,'#ccd7d4');y+=35
+ row('Labour / agreed work',d.labour);row('Additional materials',d.materials)
+ row('Subtotal',d.labour+d.materials);row(d.vat?'VAT at '+d.vat+'%':'No VAT added',r.total-d.labour-d.materials)
+ row('Invoice total',r.total);row('Payments received',r.paid)
+ rect(80,y-12,1080,98,ink);text('Balance due  /  '+state,110,y+49,30,true,'white',600);text(money(r.total-r.paid),1130,y+49,40,true,'white',420,true);y+=150
+ if(r.paid<r.total){heading('PAYMENT REFERENCE   /   '+id);if(d.bank)flow(d.bank)}
+ finish()
+ const parts=[],offsets=[0]
+ let length=0
+ function write(data){parts.push(data);length+=typeof data==='string'?data.length:data.length}
+ function object(id,body,stream){
+ offsets[id]=length
+ write(id+' 0 obj\n<< '+body+' >>\n')
+ if(stream){write('stream\n');write(stream);write('\nendstream\n')}
+ write('endobj\n')
+ }
+ write('%PDF-1.4\n')
+ object(1,'/Type /Catalog /Pages 2 0 R')
+ object(2,'/Type /Pages /Count '+pages.length+' /Kids ['+pages.map((_,i)=>(3+i*3)+' 0 R').join(' ')+']')
+ pages.forEach((bytes,i)=>{
+ const id=3+i*3,draw='q 595 0 0 842 0 0 cm /Im Do Q'
+ object(id,'/Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im '+(id+1)+' 0 R >> >> /Contents '+(id+2)+' 0 R')
+ object(id+1,'/Type /XObject /Subtype /Image /Width 1240 /Height 1754 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+bytes.length,bytes)
+ object(id+2,'/Length '+draw.length,draw)
+ })
+ const startxref=length
+ write('xref\n0 '+offsets.length+'\n0000000000 65535 f \n')
+ for(const n of offsets.slice(1))write(String(n).padStart(10,'0')+' 00000 n \n')
+ write('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+startxref+'\n%%EOF\n')
+return new File(parts,id+'.pdf',{type:'application/pdf'})
 }
 if(get())openTrial(get())
 </script></html>
