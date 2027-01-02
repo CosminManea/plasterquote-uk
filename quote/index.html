@@ -267,7 +267,11 @@ async function enquiryAPI(body){
 }
 function saveEnquiry(file){
  const a=document.createElement('a')
- a.href=URL.createObjectURL(file);a.download=file.name;a.click()
+ a.href=URL.createObjectURL(new Blob([file],{type:'application/octet-stream'}))
+ a.download=file.name
+ document.body.append(a)
+ a.click()
+ a.remove()
  setTimeout(()=>URL.revokeObjectURL(a.href),60000)
 }
 
@@ -282,6 +286,7 @@ function setupEnquiry(root,branding,slug){
  const mobile=!!navigator.userAgentData?.mobile||/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
  const chat='https://wa.me/'+branding.phone.replace(/\D/g,'').replace(/^0/,'44')
  hint.textContent=mobile?'Choose WhatsApp in the share menu and select '+branding.brand+' ('+branding.phone+').':'WhatsApp opens in a new tab. Attach the PDF from Downloads using + → Document.'
+ hint.textContent+=' Email opens a draft addressed to '+branding.email+'. Attach the downloaded PDF yourself.'
  function openChat(pdf){
  saveEnquiry(pdf)
  const link=document.createElement('a')
@@ -335,33 +340,54 @@ function setupEnquiry(root,branding,slug){
  }finally{busy=false}
  }
  function file(){return enquiryPDF(snapshot,root.querySelector('.hero img'))}
- download.onclick=()=>{saveEnquiry(file());result.textContent='Check your downloads for the PDF.'}
- async function share(whatsapp){
- const app=whatsapp?'WhatsApp':'your email app'
- const recipient=whatsapp?branding.phone:branding.email
+ download.onclick=async()=>{
+ const pdf=file()
+ if(window.showSaveFilePicker&&window.top===window){
+ try{
+ const handle=await window.showSaveFilePicker({suggestedName:pdf.name,types:[{description:'PDF document',accept:{'application/pdf':['.pdf']}}]})
+ const stream=await handle.createWritable()
+ await stream.write(pdf)
+ await stream.close()
+ result.textContent='PDF saved as '+handle.name
+ return
+ }catch(err){if(err.name==='AbortError'){result.textContent='Save cancelled.';return}}
+ }
+ saveEnquiry(pdf)
+ result.textContent='Look for '+pdf.name+' in Downloads. If a preview opens, choose Share → Save to Files or use the download icon.'
+ if(mobile&&navigator.share&&navigator.canShare?.({files:[pdf]})){
+ const files=document.createElement('button')
+ files.type='button';files.textContent='More options to save PDF'
+ files.onclick=async()=>{try{await navigator.share({files:[pdf]})}catch(err){if(err.name!=='AbortError')result.textContent='Try opening this calculator in Safari or Chrome.'}}
+ result.append(files)
+ }
+ }
+ async function shareWhatsApp(){
  const current=snapshot
  const pdf=file()
- const data={files:[pdf]}
+ if(!mobile)return openChat(pdf)
  try{
- if(whatsapp&&!mobile)return openChat(pdf)
+ const data={files:[pdf]}
  if(navigator.share&&navigator.canShare?.(data)){
- result.textContent='Choose '+app+' and send to '+recipient+'.'
+ result.textContent='Choose WhatsApp and send to '+branding.phone+'.'
  await navigator.share(data)
- if(snapshot===current)result.textContent='Check '+app+' to confirm delivery.'
+ if(snapshot===current)result.textContent='Check WhatsApp to confirm delivery.'
  return
  }
- }catch(err){
- if(snapshot!==current)return
- if(whatsapp)return missingApp()
- if(err.name==='AbortError'){result.textContent='Sharing cancelled. Your original request is still in the plasterer’s inbox.';return}
+ }catch{if(snapshot===current)missingApp();return}
+ openChat(pdf)
  }
- if(whatsapp)return openChat(pdf)
- saveEnquiry(pdf)
+ function composeEmail(){
+ const pdf=file()
+ const ref=snapshot.id.slice(0,12).toUpperCase()
+ const d=snapshot.details
+ const body=['Hello '+branding.brand+',','','Please confirm my plastering estimate of '+d.total+' for '+d.postcode+'.','Enquiry reference '+ref,'',d.name,d.phone].join('\r\n')
  const link=document.createElement('a')
- link.href='mailto:'+encodeURIComponent(branding.email).replace('%40','@')+'?subject='+encodeURIComponent('Plastering enquiry '+snapshot.id.slice(0,12).toUpperCase())
- link.target='_blank';link.rel='noopener'
- link.textContent='Open email'
- result.replaceChildren('This browser cannot share the PDF directly. Attach the downloaded file to your message for '+recipient+'. ',link)
+ link.href='mailto:'+encodeURIComponent(branding.email.trim()).replace('%40','@')+'?subject='+encodeURIComponent('Plastering enquiry '+ref)+'&body='+encodeURIComponent(body)
+ link.target='_top'
+ link.textContent='Open email to '+branding.email
+ result.replaceChildren('Attach '+pdf.name+' from Downloads before sending. If your email app did not open, ',link,'.')
+ saveEnquiry(pdf)
+ link.click()
  }
  sms.onclick=()=>{
  const d=snapshot.details
@@ -380,7 +406,7 @@ function setupEnquiry(root,branding,slug){
  result.replaceChildren('Review the SMS before sending. If Messages doesn’t open or the text is missing, copy this message to '+number+'.',copy)
  link.click()
  }
- wa.onclick=()=>share(true)
- mail.onclick=()=>share(false)
+ wa.onclick=shareWhatsApp
+ mail.onclick=composeEmail
 }
 </script></html>
