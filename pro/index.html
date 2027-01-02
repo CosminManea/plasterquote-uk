@@ -215,12 +215,13 @@ $('studio').addEventListener('load',()=>{
  const scope=$('studio').srcdoc.match(/plasterquote\.studio\.v1\.'\+'([\w-]+)'/)?.[1]
  let db,device=[]
  const trialCode=$('private').value.replaceAll('-','')
+ setupInbox(doc,root,trialCode)
  const publisher=doc.createElement('section')
  publisher.className='edit'
  publisher.style.overflowWrap='anywhere'
  publisher.innerHTML=`<small style="color:#725216">CUSTOMER ACCESS</small><h2>Your public calculator</h2>
  <p>Publish your business name, logo, email, WhatsApp number and rates for anyone with the link. Your saved quotes and trial code stay private.</p>
- <p class="muted">Customers send enquiries from their own WhatsApp or email app. The link and website embed stop working when you pause them or your trial ends.</p>
+ <p class="muted">Customers can send enquiries to your Pro inbox, WhatsApp or email. The link and website embed stop working when you pause them or your trial ends.</p>
  <p role="status">Checking publication…</p>
  <button class="primary" type="button" disabled>Publish calculator</button>
  <button type="button" hidden>Load online settings</button>
@@ -239,7 +240,7 @@ $('studio').addEventListener('load',()=>{
  if(data.published){
  link.value='https://plasterquote.co.uk/quote/?business='+data.slug
  publisher.querySelector('a').href=link.value
- embed.value='<iframe title="Plastering cost calculator" src="'+link.value+'" width="100%" height="940" style="border:0" loading="lazy"></iframe>'
+ embed.value='<iframe allow="web-share" title="Plastering cost calculator" src="'+link.value+'" width="100%" height="940" style="border:0" loading="lazy"></iframe>'
  }
  note.textContent=data.published?'Live. Load online settings before editing on a new device. Local changes only go live when you update.':data.slug?'Paused. Republish to use the same link.':'Private. Check your settings and prices before publishing.'
  }
@@ -416,5 +417,138 @@ $('studio').addEventListener('load',()=>{
  catch(e){if(e.name!=='AbortError')feedback.textContent='Use Copy message instead.'}
  }
 })
+function enquiryPDF({id,created,details:d,branding:b},logo){
+ const canvas=document.createElement('canvas')
+ canvas.width=1240;canvas.height=1754
+ const ctx=canvas.getContext('2d'),pages=[]
+ const brand=b.brand,accent=b.colour
+ const date=new Date(created).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})
+ let y
+ function label(value,x,top,size,bold=false,width=1080,colour='#172032'){
+ ctx.fillStyle=colour;ctx.font=(bold?'bold ':'')+size+'px Arial, sans-serif'
+ ctx.fillText(value,x,top,width)
+ }
+ function rule(top,h=2,color='#d9dfe5'){
+ ctx.fillStyle=color;ctx.fillRect(80,top,1080,h)
+ }
+ function start(){
+ ctx.fillStyle='white';ctx.fillRect(0,0,1240,1754)
+ rule(66,12,accent)
+ if(!logo.hidden&&logo.naturalWidth){
+ const scale=Math.min(180/logo.naturalWidth,110/logo.naturalHeight)
+ ctx.drawImage(logo,1160-logo.naturalWidth*scale,100,logo.naturalWidth*scale,logo.naturalHeight*scale)
+ }
+ label(brand,80,151,46,true,870)
+ label(b.phone+' · '+b.email,80,201,26,false,870)
+ label('ENQUIRY · '+id.slice(0,12).toUpperCase(),80,300,32,true,730)
+ label(date,830,300,27,false,330)
+ label(d.name+' · '+d.phone+' · '+d.postcode,80,355,29,true)
+ label(d.email,80,402,27)
+ y=455
+ label(d.area,80,y,27)
+ y+=44;rule(y);y+=58
+ }
+ function finish(){
+ rule(1590)
+ label('Customer-supplied estimate. Check measurements and prices.',80,1650,25)
+ label('Page '+(pages.length+1),1020,1650,25)
+ pages.push(Uint8Array.from(atob(canvas.toDataURL('image/jpeg',.93).split(',')[1]),c=>c.charCodeAt(0)))
+ }
+ start()
+ for(const [title,amount] of d.rows){
+ ctx.font='28px Arial, sans-serif'
+ const lines=['']
+ for(const word of title.split(/\s+/)){
+ const next=(lines.at(-1)+' '+word).trim()
+ if(ctx.measureText(next).width>825&&lines.at(-1))lines.push(word)
+ else lines[lines.length-1]=next
+ }
+ if(y+lines.length*39>1540){finish();start()}
+ ctx.textAlign='right';label(amount,1160,y,30,true,210);ctx.textAlign='left'
+ for(const line of lines){label(line,80,y,28,false,830);y+=39}
+ rule(y);y+=55
+ }
+ if(y>1450){finish();start()}
+ rule(y-15,110,'#172032')
+ label('Estimated total',110,y+54,34,true,550,'white')
+ ctx.textAlign='right';label(d.total,1130,y+54,43,true,460,'white');ctx.textAlign='left'
+ finish()
+ const parts=[],offsets=[0]
+ let length=0
+ function write(data){parts.push(data);length+=typeof data==='string'?data.length:data.length}
+ function object(id,body,stream){
+ offsets[id]=length
+ write(id+' 0 obj\n<< '+body+' >>\n')
+ if(stream){write('stream\n');write(stream);write('\nendstream\n')}
+ write('endobj\n')
+ }
+ write('%PDF-1.4\n')
+ object(1,'/Type /Catalog /Pages 2 0 R')
+ object(2,'/Type /Pages /Count '+pages.length+' /Kids ['+pages.map((_,i)=>(3+i*3)+' 0 R').join(' ')+']')
+ pages.forEach((bytes,i)=>{
+ const id=3+i*3,draw='q 595 0 0 842 0 0 cm /Im Do Q'
+ object(id,'/Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im '+(id+1)+' 0 R >> >> /Contents '+(id+2)+' 0 R')
+ object(id+1,'/Type /XObject /Subtype /Image /Width 1240 /Height 1754 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+bytes.length,bytes)
+ object(id+2,'/Length '+draw.length,draw)
+ })
+ const startxref=length
+ write('xref\n0 '+offsets.length+'\n0000000000 65535 f \n')
+ for(const n of offsets.slice(1))write(String(n).padStart(10,'0')+' 00000 n \n')
+ write('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+startxref+'\n%%EOF\n')
+ return new File(parts, (brand.replace(/[^a-z0-9]+/gi,'-').slice(0,48)||'Project')+'-'+id.slice(0,12)+'.pdf',{type:'application/pdf'})
+}
+
+async function enquiryAPI(body){
+ const r=await fetch('https://bleqoqezqxffcydpiojp.supabase.co/functions/v1/pro-enquiries',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(30000)})
+ if(!r.ok)throw Error(String(r.status))
+ return r.json()
+}
+function saveEnquiry(file){
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(file);a.download=file.name;a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+}
+
+function setupInbox(doc,root,code){
+ const inbox=doc.createElement('details')
+ inbox.className='edit'
+ inbox.style.overflowWrap='anywhere'
+ inbox.innerHTML='<summary>Customer enquiries</summary><p>Refresh to see new requests. Check customer measurements and prices before confirming. Download PDFs before your trial ends.</p><button type="button">Refresh enquiries</button><p role="status"></p><div></div>'
+ root.before(inbox)
+ const summary=inbox.querySelector('summary'),note=inbox.querySelector('[role=status]'),list=inbox.querySelector('div')
+ async function refresh(){
+ try{
+ const rows=await enquiryAPI({op:'list',code})
+ summary.textContent='Customer enquiries ('+rows.length+')'
+ note.textContent=rows.length?rows.length+' of 50 inbox spaces used.':'No customer requests yet.'
+ list.replaceChildren()
+ for(const {id,details:d,created} of rows){
+ const card=doc.createElement('details')
+ card.innerHTML='<summary></summary><p style="white-space:pre-wrap"></p><button type="button" class="primary">Download enquiry PDF</button><button type="button">Delete enquiry</button>'
+ card.firstChild.textContent=[d.name,d.postcode,d.total,new Date(created).toLocaleDateString('en-GB')].join(' · ')
+ card.querySelector('p').textContent=[id.slice(0,12).toUpperCase(),d.phone,d.email,d.area,...d.rows.map(row=>row.join(' '))].join('\\n')
+ const [download,remove]=card.querySelectorAll('button')
+ download.onclick=async()=>{
+ download.disabled=true
+ try{
+ const data=await enquiryAPI({op:'get',code,id})
+ const logo=new Image()
+ logo.hidden=!data.branding.logo
+ if(!logo.hidden){logo.src=data.branding.logo;await logo.decode().catch(()=>{})}
+ saveEnquiry(enquiryPDF(data,logo))
+ }catch{note.textContent='Could not download. Refresh and try again.'}
+ finally{download.disabled=false}
+ }
+ remove.onclick=async()=>{
+ if(!confirm('Delete this enquiry from the inbox on all devices?'))return
+ try{await enquiryAPI({op:'delete',code,id});await refresh()}catch{note.textContent='Could not confirm deletion. Refresh to check.'}
+ }
+ list.append(card)
+ }
+ }catch{note.textContent='Could not check your inbox. Refresh to try again.'}
+ }
+ inbox.querySelector('button').onclick=refresh
+ refresh()
+}
 if(get())openTrial(get())
 </script></html>
