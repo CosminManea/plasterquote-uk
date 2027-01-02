@@ -83,5 +83,40 @@ $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('private')
 document.addEventListener('visibilitychange',tick)
 window.addEventListener('pageshow',tick)
 window.addEventListener('storage',e=>{if(e.key===key&&deadline&&e.newValue!==$('private').value.replaceAll('-',''))location.reload()})
+$('studio').addEventListener('load',()=>{
+ const doc=$('studio').contentDocument
+ const root=doc?.querySelector('#calculators')
+ const actions=root?.querySelector('#actions')
+ if(!actions||actions.querySelector('.outgoing'))return
+ const panel=doc.createElement('div')
+ panel.className='outgoing edit'
+ panel.style.cssText='flex-basis:100%;margin-top:16px'
+ panel.innerHTML='<strong>Send an estimate to your customer</strong><p class="muted">Check your rates first. Share the breakdown as text or use Print / Save PDF above to attach a PDF yourself.</p><button type="button">Review &amp; share estimate</button><div hidden><label>Customer message<textarea rows="9" readonly style="width:100%;font:inherit"></textarea></label><button type="button">Copy message</button> <button type="button">Share…</button><p role="status"></p></div>'
+ actions.append(panel)
+ const [review,copy,share]=panel.querySelectorAll('button')
+ const preview=panel.querySelector('div'),box=panel.querySelector('textarea'),feedback=panel.querySelector('[role=status]')
+ const read=s=>root.querySelector(s).textContent
+ share.hidden=!navigator.share
+ const reset=()=>{preview.hidden=true;box.value=''}
+ for(const event of ['input','change','click'])doc.addEventListener(event,e=>{
+ if(!panel.contains(e.target))reset()
+ },true)
+ review.onclick=()=>{
+ const name=doc.querySelector('[name=brand]').value.trim()
+ feedback.textContent=''
+ preview.hidden=false
+ box.value=[name||'Plastering', 'Estimated total: '+read('output'),read('#area'), '',
+ ...Array.from(root.querySelectorAll('#lines .line'),row=>Array.from(row.children,x=>x.textContent).join(' — ')),
+ '', 'Subject to inspection and confirmation.',read('#contact')].join('\n').trim()
+ }
+ copy.onclick=async()=>{
+ try{await navigator.clipboard.writeText(box.value);feedback.textContent='Copied. Paste into WhatsApp, a text or an email.'}
+ catch{box.focus();box.select();feedback.textContent='Select Copy on your device.'}
+ }
+ share.onclick=async()=>{
+ try{await navigator.share({title:'Plastering estimate',text:box.value})}
+ catch(e){if(e.name!=='AbortError')feedback.textContent='Use Copy message instead.'}
+ }
+})
 if(get())openTrial(get())
 </script></html>
